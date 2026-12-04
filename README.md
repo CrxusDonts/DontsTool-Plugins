@@ -16,7 +16,7 @@ DontsTool `v0.3.0` 已默认内置本仓库（`CrxusDonts/DontsTool-Plugins`）�
 
 ## 仓库插件清单
 
-全部 6 个官方插件均以 Universal（`arm64` + `x86_64`）原生二进制打包发布，另附 1 个 Python 脚本示例插件供多语言开发参考：
+全部 7 个官方插件均以 Universal（`arm64` + `x86_64`）原生二进制打包发布，另附 1 个 Python 脚本示例插件供多语言开发参考：
 
 | 插件 ID | 名称 | 触发关键词 | 功能简介 | 运行模式 | 声明权限 | 系统授权与运行说明 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -26,6 +26,7 @@ DontsTool `v0.3.0` 已默认内置本仓库（`CrxusDonts/DontsTool-Plugins`）�
 | `com.donts.chrome` | Google Chrome | `chrome`、`ch`、`tab`、`tabs`、`标签页`、`bm`、`书签` | 检索、切换与关闭已打开标签页，读取多 Profile 书签与历史记录，支持普通或无痕窗口打开 | `daemon`（`fast`） | `clipboard.write`、`openURL`、`prefill`、`toast`、`refresh` | 读取/控制标签页需在「系统设置 → 隐私与安全性 → 自动化」中允许 DontsTool 控制 Google Chrome；历史记录通过临时副本只读访问，不锁定浏览器数据库 |
 | `com.donts.terminal-finder` | 终端与访达 | `tf`、`ft`、`term`、`终端` | 在访达与 Ghostty / Warp / iTerm2 / 系统终端 / WezTerm / Kitty / Alacritty / OrcaTerm 之间双向跳转当前目录，支持 `tf ~/Desktop` 直接路径 | `daemon`（`fast`） | `clipboard.write`、`openFile`、`revealInFinder`、`openTerminal`、`openApplication`、`prefill`、`toast` | 读取访达、iTerm2 或系统「终端」路径需 macOS「自动化」权限；其余终端通过进程树工作目录自动识别，并读取宿主首选终端设置 |
 | `com.donts.quick-ai` | AI 快问 | `ai`、`ask`、`问` | 通过自由提问或 5 个预设场景（`code`/`fix`/`polish`/`cmd`/`sum`）调用宿主大模型，在原生流式窗口中即时问答 | `daemon`（`fast`） | `openAI`、`prefill` | 需要 DontsTool `0.4.0+`，并在宿主 **设置 → AI 与翻译** 中配置大模型服务；插件本身不联网也不接触 API 密钥 |
+| `com.donts.ocr` | OCR 识图 | `ocr`、`识图` | 支持剪贴板截图、区域框选截屏与本地图片路径，唤起宿主 OCR 工作台执行 AI 视觉（纯文本 / Markdown / 翻译）与 Apple Vision 离线双引擎识字 | `daemon`（`fast`） | `openAI`、`prefill` | 需要 DontsTool `0.5.0+`，可在宿主 **设置 → 模型服务 → 场景绑定** 单独绑定视觉模型；插件本身不联网也不接触 API 密钥 |
 | `com.example.hello-sidecar` | Hello Sidecar 示例 | `hello` | 演示多语言 NDJSON JSON-RPC 2.0 协议、剪贴板写入与 `execute` 回调的最小示例 | `daemon`（`fast`，Python） | `clipboard.write`、`prefill`、`toast` | 无需额外系统授权；依赖本机 `python3`（在目录中标记为非官方示例，不随「安装全部推荐插件」自动安装） |
 
 ## 仓库结构
@@ -41,7 +42,8 @@ DontsTool-Plugins/
 │   ├── FileSearchCore/  & FileSearchPlugin/
 │   ├── ChromeCore/      & ChromePlugin/
 │   ├── TerminalFinderCore/ & TerminalFinderPlugin/
-│   └── QuickAICore/     & QuickAIPlugin/
+│   ├── QuickAICore/     & QuickAIPlugin/
+│   └── OCRCore/         & OCRPlugin/
 ├── plugins/
 │   ├── com.donts.kill-process/manifest.json
 │   ├── com.donts.idea-projects/manifest.json
@@ -49,10 +51,11 @@ DontsTool-Plugins/
 │   ├── com.donts.chrome/manifest.json
 │   ├── com.donts.terminal-finder/manifest.json
 │   ├── com.donts.quick-ai/manifest.json
+│   ├── com.donts.ocr/manifest.json
 │   └── com.example.hello-sidecar/            # Python 脚本插件源码与清单
 │       ├── manifest.json
 │       └── bin/run
-├── Tests/DontsToolPluginsTests/              # SDK 与全部 6 个 Swift 插件的单元测试
+├── Tests/DontsToolPluginsTests/              # SDK 与全部 7 个 Swift 插件的单元测试
 ├── scripts/build-release.sh                  # 构建、ad-hoc 签名、打包 zip 并生成 catalog.json
 └── .github/workflows/release.yml             # CI 测试、冒烟校验与 tag v* 自动发版
 ```

@@ -60,6 +60,7 @@ SWIFT_PLUGINS=(
     "com.donts.chrome:ChromePlugin:true"
     "com.donts.terminal-finder:TerminalFinderPlugin:true"
     "com.donts.quick-ai:QuickAIPlugin:true"
+    "com.donts.ocr:OCRPlugin:true"
 )
 
 SCRIPT_PLUGINS=(

@@ -51,8 +51,8 @@ jobs:
               catalog_by_id = {entry["id"]: entry for entry in json.load(f)["plugins"]}
 
           zips = sorted(glob.glob("dist/*.dontsplugin.zip"))
-          assert len(zips) == 7, f"Expected 7 zips, found {len(zips)}"
-          assert len(catalog_by_id) == 7, f"Expected 7 catalog entries, found {len(catalog_by_id)}"
+          assert len(zips) == 8, f"Expected 8 zips, found {len(zips)}"
+          assert len(catalog_by_id) == 8, f"Expected 8 catalog entries, found {len(catalog_by_id)}"
 
           for zpath in zips:
               with tempfile.TemporaryDirectory() as tmp:
@@ -81,7 +81,7 @@ jobs:
                               "rawQuery": keyword,
                               "preferences": {},
                               "hostContext": {
-                                  "hostVersion": "0.4.0",
+                                  "hostVersion": "0.5.0",
                                   "aiConfigured": "true",
                                   "aiFormat": "gemini",
                                   "aiModel": "gemini-2.5-flash",

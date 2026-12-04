@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "com.donts.ocr",
+  "name": "OCR 识图",
+  "version": "1.2.0",
+  "description": "粘贴截图、框选截屏或选择图片进行文字提取、Markdown 表格公式还原与识图翻译（AI 视觉 + Apple Vision 离线双引擎）",
+  "minHostVersion": "0.5.0",
+  "keywords": [
+    "ocr",
+    "识图"
+  ],
+  "supportsGlobalSearch": false,
+  "globalAliases": [
+    "ocr",
+    "识图",
+    "文字识别",
+    "截图识别",
+    "图片转文字",
+    "截屏识字"
+  ],
+  "phase": "fast",
+  "runsOnEmptyArgument": true,
+  "priority": 45,
+  "homeEntry": {
+    "canonicalKey": "plugin.com.donts.ocr.home",
+    "title": "OCR 识图",
+    "subtitle": "粘贴截图或输入 ocr · AI 视觉与离线双引擎",
+    "symbol": "text.viewfinder",
+    "tint": "blue",
+    "score": 855
+  },
+  "runtime": {
+    "mode": "daemon",
+    "command": [
+      "bin/OCRPlugin"
+    ],
+    "timeoutMs": 1500,
+    "idleTimeoutSec": 300
+  },
+  "permissions": [
+    "openAI",
+    "prefill"
+  ],
+  "preferences": [
+    {
+      "key": "defaultEngine",
+      "type": "string",
+      "title": "默认引擎（ai / local）",
+      "required": false,
+      "defaultValue": "ai"
+    },
+    {
+      "key": "defaultMode",
+      "type": "string",
+      "title": "默认输出模式（text / markdown / translate）",
+      "required": false,
+      "defaultValue": "text"
+    },
+    {
+      "key": "autoCopy",
+      "type": "string",
+      "title": "识别完成后自动复制（true / false）",
+      "required": false,
+      "defaultValue": "true"
+    }
+  ]
+}

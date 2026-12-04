@@ -35,6 +35,10 @@ let package = Package(
         .executable(
             name: "QuickAIPlugin",
             targets: ["QuickAIPlugin"]
+        ),
+        .executable(
+            name: "OCRPlugin",
+            targets: ["OCRPlugin"]
         )
     ],
     targets: [
@@ -90,6 +94,14 @@ let package = Package(
             name: "QuickAIPlugin",
             dependencies: ["DontsToolPluginSDK", "QuickAICore"]
         ),
+        .target(
+            name: "OCRCore",
+            dependencies: ["DontsToolPluginSDK"]
+        ),
+        .executableTarget(
+            name: "OCRPlugin",
+            dependencies: ["DontsToolPluginSDK", "OCRCore"]
+        ),
         .testTarget(
             name: "DontsToolPluginsTests",
             dependencies: [
@@ -99,7 +111,8 @@ let package = Package(
                 "FileSearchCore",
                 "ChromeCore",
                 "TerminalFinderCore",
-                "QuickAICore"
+                "QuickAICore",
+                "OCRCore"
             ]
         )
     ]

@@ -234,6 +234,7 @@ final class SDKRuntimeTests: XCTestCase {
             "com.donts.chrome",
             "com.donts.terminal-finder",
             "com.donts.quick-ai",
+            "com.donts.ocr",
             "com.example.hello-sidecar"
         ]
 
