@@ -13,6 +13,7 @@ public struct QuickAIPreset: Equatable, Sendable {
     public let badgeText: String
     public let systemPrompt: String
     public let isQuickShortcut: Bool
+    public let attachClipboardImage: Bool
 
     public init(
         id: String,
@@ -26,7 +27,8 @@ public struct QuickAIPreset: Equatable, Sendable {
         tint: String,
         badgeText: String,
         systemPrompt: String,
-        isQuickShortcut: Bool
+        isQuickShortcut: Bool,
+        attachClipboardImage: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -40,6 +42,7 @@ public struct QuickAIPreset: Equatable, Sendable {
         self.badgeText = badgeText
         self.systemPrompt = systemPrompt
         self.isQuickShortcut = isQuickShortcut
+        self.attachClipboardImage = attachClipboardImage
     }
 
     public func matchesTrigger(_ token: String) -> Bool {
@@ -119,6 +122,21 @@ public enum QuickAIPresets {
             badgeText: "sum",
             systemPrompt: "你是高效的信息提炼助手。请将用户输入的长文、会议记录或资料压缩为结构化要点，按「核心结论 / 关键事实 / 待办与风险」输出，用简洁中文，不遗漏关键数字与结论。",
             isQuickShortcut: false
+        ),
+        QuickAIPreset(
+            id: "img",
+            title: "带剪贴板截图问 AI",
+            windowTitle: "看图问答",
+            quickActionTitlePrefix: "带截图问 AI",
+            subtitle: "输入 ai img <问题> · 自动附带剪贴板截图，直接分析界面、图表或报错",
+            triggers: ["img", "image", "pic", "看图", "图"],
+            primaryTrigger: "img",
+            symbol: "photo.badge.plus",
+            tint: "blue",
+            badgeText: "img",
+            systemPrompt: "你是精通界面设计、代码报错与图表分析的多模态助手。请结合用户附带的截图与问题直接给出清晰、准确的中文结论与可执行建议。",
+            isQuickShortcut: false,
+            attachClipboardImage: true
         )
     ]
 

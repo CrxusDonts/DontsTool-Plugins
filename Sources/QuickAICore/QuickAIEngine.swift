@@ -73,6 +73,20 @@ public struct QuickAIEngine: PluginEngine {
                     presentation: "openWindow",
                     callback: false,
                     effect: newChatEffect
+                ),
+                PluginActionDTO(
+                    id: "quick-ai.new-chat.image",
+                    title: "附带剪贴板截图打开对话",
+                    symbol: "photo.badge.plus",
+                    presentation: "openWindow",
+                    callback: false,
+                    effect: makeOpenAIEffect(
+                        prompt: "",
+                        windowTitle: "看图问答",
+                        systemPrompt: defaultSystemPrompt,
+                        autoSend: false,
+                        attachClipboardImage: true
+                    )
                 )
             ]
         ))
@@ -126,7 +140,8 @@ public struct QuickAIEngine: PluginEngine {
                             prompt: "",
                             windowTitle: preset.windowTitle,
                             systemPrompt: mergedPrompt,
-                            autoSend: false
+                            autoSend: false,
+                            attachClipboardImage: preset.attachClipboardImage
                         )
                     ),
                     PluginActionDTO(
@@ -164,7 +179,8 @@ public struct QuickAIEngine: PluginEngine {
                             prompt: body,
                             windowTitle: preset.windowTitle,
                             systemPrompt: mergedPrompt,
-                            autoSend: true
+                            autoSend: true,
+                            attachClipboardImage: preset.attachClipboardImage
                         )
                     ),
                     PluginActionDTO(
@@ -177,7 +193,8 @@ public struct QuickAIEngine: PluginEngine {
                             prompt: body,
                             windowTitle: preset.windowTitle,
                             systemPrompt: mergedPrompt,
-                            autoSend: false
+                            autoSend: false,
+                            attachClipboardImage: preset.attachClipboardImage
                         )
                     )
                 ]
@@ -264,6 +281,20 @@ public struct QuickAIEngine: PluginEngine {
                         systemPrompt: defaultSystemPrompt,
                         autoSend: false
                     )
+                ),
+                PluginActionDTO(
+                    id: "quick-ai.ask.image",
+                    title: "附带剪贴板截图立即发送",
+                    symbol: "photo.badge.plus",
+                    presentation: "openWindow",
+                    callback: false,
+                    effect: makeOpenAIEffect(
+                        prompt: query,
+                        windowTitle: "看图问答",
+                        systemPrompt: defaultSystemPrompt,
+                        autoSend: true,
+                        attachClipboardImage: true
+                    )
                 )
             ]
         ))
@@ -349,7 +380,8 @@ public struct QuickAIEngine: PluginEngine {
                         prompt: "",
                         windowTitle: preset.windowTitle,
                         systemPrompt: mergedPrompt,
-                        autoSend: false
+                        autoSend: false,
+                        attachClipboardImage: preset.attachClipboardImage
                     )
                 ),
                 PluginActionDTO(
@@ -371,7 +403,8 @@ public struct QuickAIEngine: PluginEngine {
         prompt: String,
         windowTitle: String,
         systemPrompt: String?,
-        autoSend: Bool
+        autoSend: Bool,
+        attachClipboardImage: Bool = false
     ) -> PluginActionEffectDTO {
         var options: [String: String] = [
             "title": windowTitle,
@@ -379,6 +412,9 @@ public struct QuickAIEngine: PluginEngine {
         ]
         if let systemPrompt, !systemPrompt.isEmpty {
             options["systemPrompt"] = systemPrompt
+        }
+        if attachClipboardImage {
+            options["attachClipboardImage"] = "true"
         }
         return PluginActionEffectDTO(
             kind: "openAI",

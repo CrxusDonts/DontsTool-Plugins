@@ -25,8 +25,8 @@ final class QuickAIPluginTests: XCTestCase {
             hostContext: configuredGeminiContext
         ))
 
-        // 1 new chat + 5 presets
-        XCTAssertEqual(result.items.count, 6)
+        // 1 new chat + 6 presets (incl. clipboard image Q&A)
+        XCTAssertEqual(result.items.count, 7)
 
         let first = try XCTUnwrap(result.items.first)
         XCTAssertEqual(first.title, "新建 AI 对话")
@@ -47,7 +47,8 @@ final class QuickAIPluginTests: XCTestCase {
             "排查报错原因",
             "润色与改写文字",
             "生成 Shell 命令 / 正则",
-            "提炼要点与总结"
+            "提炼要点与总结",
+            "带剪贴板截图问 AI"
         ])
 
         // Verify each preset has primary openAI (autoSend=false) + secondary prefill
@@ -165,7 +166,7 @@ final class QuickAIPluginTests: XCTestCase {
 
         let ask = result.items[0]
         XCTAssertEqual(ask.title, "问 AI：Swift 6 Sendable 怎么用")
-        XCTAssertEqual(ask.actions.count, 2)
+        XCTAssertEqual(ask.actions.count, 3)
         XCTAssertEqual(ask.actions[0].presentation, "openWindow")
         XCTAssertEqual(ask.actions[0].callback, false)
         XCTAssertEqual(ask.actions[0].effect?.kind, "openAI")
@@ -265,6 +266,31 @@ final class QuickAIPluginTests: XCTestCase {
         XCTAssertEqual(items[0].actions[0].effect?.options?["title"], "排查报错")
         XCTAssertEqual(items[0].actions[0].effect?.options?["autoSend"], "true")
         XCTAssertTrue(items[0].actions[0].effect?.options?["systemPrompt"]?.contains("结论先行") == true)
+    }
+
+    func testClipboardImagePresetAndFreeFormImageAction() async throws {
+        let engine = QuickAIEngine()
+        let imgResult = await engine.search(PluginSearchParams(
+            keyword: "ai",
+            query: "图 这个报错怎么修",
+            hostContext: configuredGeminiContext
+        ))
+        let top = try XCTUnwrap(imgResult.items.first)
+        XCTAssertEqual(top.title, "看图问答：这个报错怎么修")
+        XCTAssertEqual(top.actions[0].effect?.kind, "openAI")
+        XCTAssertEqual(top.actions[0].effect?.value, "这个报错怎么修")
+        XCTAssertEqual(top.actions[0].effect?.options?["attachClipboardImage"], "true")
+        XCTAssertEqual(top.actions[0].effect?.options?["autoSend"], "true")
+
+        let freeForm = await engine.search(PluginSearchParams(
+            keyword: "ai",
+            query: "看看这个表格有什么问题",
+            hostContext: configuredGeminiContext
+        ))
+        let askItem = try XCTUnwrap(freeForm.items.first)
+        let imageAction = try XCTUnwrap(askItem.actions.first { $0.id == "quick-ai.ask.image" })
+        XCTAssertEqual(imageAction.effect?.options?["attachClipboardImage"], "true")
+        XCTAssertEqual(imageAction.effect?.options?["autoSend"], "true")
     }
 
     private func locateOrBuildQuickAIExecutable() throws -> URL {
