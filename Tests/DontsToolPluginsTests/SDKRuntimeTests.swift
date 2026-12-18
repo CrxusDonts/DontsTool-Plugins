@@ -95,6 +95,22 @@ final class SDKRuntimeTests: XCTestCase {
         XCTAssertEqual(decodedLegacy.kind, "copy")
         XCTAssertEqual(decodedLegacy.value, "abc")
         XCTAssertNil(decodedLegacy.options)
+
+        // PluginActionDTO refreshesResults round-trip + backward compatibility
+        let refreshAction = PluginActionDTO(
+            id: "test.refresh",
+            title: "Refresh",
+            presentation: "keepPanelOpen",
+            callback: true,
+            refreshesResults: true
+        )
+        let encodedAction = try JSONEncoder().encode(refreshAction)
+        let decodedAction = try JSONDecoder().decode(PluginActionDTO.self, from: encodedAction)
+        XCTAssertEqual(decodedAction.refreshesResults, true)
+
+        let legacyActionJSON = #"{"id":"legacy.act","title":"Legacy"}"#
+        let decodedLegacyAction = try JSONDecoder().decode(PluginActionDTO.self, from: Data(legacyActionJSON.utf8))
+        XCTAssertNil(decodedLegacyAction.refreshesResults)
     }
 
     func testSidecarSessionRoutesSearchExecuteCancelAndShutdown() async throws {
@@ -227,6 +243,9 @@ final class SDKRuntimeTests: XCTestCase {
             "clipboard.write", "openURL", "openFile", "revealInFinder",
             "openTerminal", "openApplication", "openAI", "prefill", "toast", "secrets", "refresh"
         ]
+        let allowedCategories: Set<String> = ["ai", "developer", "system", "productivity", "example"]
+        let allowedCompatibleTints: Set<String> = ["sky", "green", "teal", "amber", "orange", "red", "gray"]
+        let allowedPrefTypes: Set<String> = ["string", "secret", "boolean", "select"]
         let expectedIDs: Set<String> = [
             "com.donts.kill-process",
             "com.donts.idea-projects",
@@ -239,27 +258,157 @@ final class SDKRuntimeTests: XCTestCase {
         ]
 
         let entries = try FileManager.default.contentsOfDirectory(at: pluginsDir, includingPropertiesForKeys: [.isDirectoryKey])
-        var foundIDs: Set<String> = []
+        var manifestsByID: [String: PluginManifestDTO] = [:]
         for dir in entries {
             let manifestURL = dir.appendingPathComponent("manifest.json")
             guard FileManager.default.fileExists(atPath: manifestURL.path) else { continue }
             let data = try Data(contentsOf: manifestURL)
-            let obj = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-            XCTAssertEqual(obj["schemaVersion"] as? Int, 1)
-            let id = try XCTUnwrap(obj["id"] as? String)
-            XCTAssertEqual(id, dir.lastPathComponent)
-            foundIDs.insert(id)
-            XCTAssertNil(obj["legacyProviderID"], "User plugin \(id) must not declare legacyProviderID")
-            let runtime = try XCTUnwrap(obj["runtime"] as? [String: Any])
-            let command = try XCTUnwrap(runtime["command"] as? [String])
-            XCTAssertFalse(command.isEmpty)
-            XCTAssertFalse(command[0].contains("$HOST_HELPERS"), "User plugin \(id) must not use $HOST_HELPERS")
-            XCTAssertTrue(command[0].hasPrefix("bin/"), "User plugin \(id) should use relative bin/ command")
-            let permissions = (obj["permissions"] as? [String]) ?? []
-            for perm in permissions {
-                XCTAssertTrue(allowedPermissions.contains(perm), "Unknown permission \(perm) in \(id)")
+            let manifest = try JSONDecoder().decode(PluginManifestDTO.self, from: data)
+            XCTAssertEqual(manifest.schemaVersion, 1)
+            XCTAssertEqual(manifest.id, dir.lastPathComponent)
+            XCTAssertEqual(manifest.version, "1.3.0")
+            manifestsByID[manifest.id] = manifest
+            XCTAssertNil(manifest.legacyProviderID, "User plugin \(manifest.id) must not declare legacyProviderID")
+            XCTAssertFalse(manifest.runtime.command.isEmpty)
+            XCTAssertFalse(manifest.runtime.command[0].contains("$HOST_HELPERS"), "User plugin \(manifest.id) must not use $HOST_HELPERS")
+            XCTAssertTrue(manifest.runtime.command[0].hasPrefix("bin/"), "User plugin \(manifest.id) should use relative bin/ command")
+
+            let category = try XCTUnwrap(manifest.category, "Missing category in \(manifest.id)")
+            XCTAssertTrue(allowedCategories.contains(category), "Unexpected category \(category) in \(manifest.id)")
+
+            let emptyHint = try XCTUnwrap(manifest.emptyQueryHint, "Missing emptyQueryHint in \(manifest.id)")
+            XCTAssertFalse(emptyHint.title.isEmpty, "Empty emptyQueryHint.title in \(manifest.id)")
+            XCTAssertFalse((emptyHint.example ?? "").isEmpty, "Missing emptyQueryHint.example in \(manifest.id)")
+
+            let homeTint = try XCTUnwrap(manifest.homeEntry?.tint, "Missing homeEntry.tint in \(manifest.id)")
+            XCTAssertTrue(allowedCompatibleTints.contains(homeTint), "Use legacy-compatible Fog tint in \(manifest.id), got \(homeTint)")
+
+            for perm in manifest.permissions ?? [] {
+                XCTAssertTrue(allowedPermissions.contains(perm), "Unknown permission \(perm) in \(manifest.id)")
+            }
+
+            for pref in manifest.preferences ?? [] {
+                XCTAssertTrue(allowedPrefTypes.contains(pref.type), "Unknown preference type \(pref.type) in \(manifest.id)")
+                if pref.type == "select" {
+                    XCTAssertFalse((pref.options ?? []).isEmpty, "Select preference \(pref.key) in \(manifest.id) must define options")
+                }
             }
         }
-        XCTAssertEqual(foundIDs, expectedIDs)
+        XCTAssertEqual(Set(manifestsByID.keys), expectedIDs)
+
+        // Verify permission minimization & hygiene across refactored plugins
+        XCTAssertFalse((manifestsByID["com.donts.chrome"]?.permissions ?? []).contains("openURL"))
+        XCTAssertFalse((manifestsByID["com.donts.idea-projects"]?.permissions ?? []).contains("openApplication"))
+        XCTAssertEqual(manifestsByID["com.donts.idea-projects"]?.homeEntry?.tint, "sky")
+
+        let tfManifest = try XCTUnwrap(manifestsByID["com.donts.terminal-finder"])
+        XCTAssertEqual(Set(tfManifest.permissions ?? []), ["clipboard.write", "prefill", "toast"])
+        let tfAliases = Set((tfManifest.globalAliases ?? []).map { $0.lowercased() })
+        for forbidden in ["otty", "finder", "terminal", "ghostty", "warp", "iterm", "iterm2", "访达", "终端"] {
+            XCTAssertFalse(tfAliases.contains(forbidden), "terminal-finder globalAliases must not contain \(forbidden)")
+        }
+
+        let helloManifest = try XCTUnwrap(manifestsByID["com.example.hello-sidecar"])
+        XCTAssertTrue((helloManifest.permissions ?? []).contains("refresh"))
+        XCTAssertEqual(Set((helloManifest.preferences ?? []).map(\.type)), ["string", "select", "boolean"])
+    }
+
+    func testHelloSidecarScriptPreferencesInstantAndRefresh() throws {
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let scriptURL = packageRoot.appendingPathComponent("plugins/com.example.hello-sidecar/bin/run")
+        XCTAssertTrue(FileManager.default.isExecutableFile(atPath: scriptURL.path))
+
+        let requests: [[String: Any]] = [
+            [
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "search",
+                "params": [
+                    "mode": "keyword",
+                    "keyword": "hello",
+                    "query": "Fog Stack",
+                    "rawQuery": "hello Fog Stack",
+                    "preferences": [
+                        "greeting": "Hi",
+                        "style": "formal",
+                        "uppercase": "true"
+                    ],
+                    "hostContext": ["hostVersion": "0.6.0"]
+                ]
+            ],
+            [
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "execute",
+                "params": [
+                    "actionId": "hello.echo",
+                    "payload": ["text": "HI, FOG STACK."],
+                    "preferences": [:]
+                ]
+            ],
+            [
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "search",
+                "params": [
+                    "mode": "keyword",
+                    "keyword": "hello",
+                    "query": "",
+                    "rawQuery": "hello",
+                    "preferences": [:],
+                    "hostContext": ["hostVersion": "0.6.0"]
+                ]
+            ],
+            [
+                "jsonrpc": "2.0",
+                "method": "shutdown",
+                "params": [:]
+            ]
+        ]
+
+        var inputData = Data()
+        for req in requests {
+            inputData.append(try JSONSerialization.data(withJSONObject: req))
+            inputData.append(UInt8(ascii: "\n"))
+        }
+
+        let process = Process()
+        process.executableURL = scriptURL
+        let stdinPipe = Pipe()
+        let stdoutPipe = Pipe()
+        process.standardInput = stdinPipe
+        process.standardOutput = stdoutPipe
+        try process.run()
+        try stdinPipe.fileHandleForWriting.write(contentsOf: inputData)
+        try stdinPipe.fileHandleForWriting.close()
+
+        let outputData = try stdoutPipe.fileHandleForReading.readToEnd() ?? Data()
+        process.waitUntilExit()
+        XCTAssertEqual(process.terminationStatus, 0)
+
+        let lines = String(decoding: outputData, as: UTF8.self)
+            .split(whereSeparator: \.isNewline)
+            .map(String.init)
+        XCTAssertEqual(lines.count, 3)
+
+        let search1 = try JSONDecoder().decode(PluginRPCResponse<PluginSearchResultDTO>.self, from: Data(lines[0].utf8))
+        let item1 = try XCTUnwrap(search1.result?.items.first)
+        XCTAssertEqual(item1.title, "HI, FOG STACK.")
+        XCTAssertEqual(item1.group, "instant")
+        XCTAssertEqual(item1.badge?.tint, "green")
+        XCTAssertEqual(item1.actions[1].id, "hello.echo")
+        XCTAssertEqual(item1.actions[1].refreshesResults, true)
+
+        let exec2 = try JSONDecoder().decode(PluginRPCResponse<PluginExecuteResultDTO>.self, from: Data(lines[1].utf8))
+        XCTAssertEqual(exec2.result?.refresh, true)
+        XCTAssertTrue(exec2.result?.toast?.contains("第 1 次") == true)
+
+        let search3 = try JSONDecoder().decode(PluginRPCResponse<PluginSearchResultDTO>.self, from: Data(lines[2].utf8))
+        let item3 = try XCTUnwrap(search3.result?.items.first)
+        XCTAssertEqual(item3.group, "tool")
+        XCTAssertTrue(item3.subtitle?.contains("已回调刷新 1 次") == true)
     }
 }

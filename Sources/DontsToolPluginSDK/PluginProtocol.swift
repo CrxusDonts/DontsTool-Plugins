@@ -175,6 +175,51 @@ public struct PluginActionEffectDTO: Codable, Equatable, Sendable {
     }
 }
 
+public enum PluginResultGroup {
+    public static let instant = "instant"
+    public static let tool = "tool"
+    public static let file = "file"
+}
+
+/// Legacy-compatible tint names that render accurately on older DontsTool hosts
+/// and map cleanly to the Fog Stack 5 organic palette on newer hosts:
+/// - `sky` -> Mist
+/// - `green` / `teal` -> Sage
+/// - `amber` -> Oat
+/// - `orange` -> Milk Tea
+/// - `red` -> Blush
+/// - `gray` -> Neutral Fog
+public enum PluginTint {
+    public static let mist = "sky"
+    public static let sage = "green"
+    public static let sageTeal = "teal"
+    public static let oat = "amber"
+    public static let milkTea = "orange"
+    public static let blush = "red"
+    public static let gray = "gray"
+}
+
+public enum PluginFileAction {
+    public static let reveal = "reveal"
+    public static let copyPath = "copyPath"
+    public static let copyURL = "copyURL"
+}
+
+public enum PluginActionEffectKind {
+    public static let none = "none"
+    public static let copy = "copy"
+    public static let openURL = "openURL"
+    public static let openFile = "openFile"
+    public static let revealInFinder = "revealInFinder"
+    public static let openInTerminal = "openInTerminal"
+    public static let openApplication = "openApplication"
+    public static let openAI = "openAI"
+    public static let openOCR = "openOCR"
+    public static let prefill = "prefill"
+    public static let toast = "toast"
+    public static let refreshSearch = "refreshSearch"
+}
+
 public struct PluginActionDTO: Codable, Equatable, Sendable {
     public let id: String
     public let title: String
@@ -184,6 +229,7 @@ public struct PluginActionDTO: Codable, Equatable, Sendable {
     public let payload: [String: String]?
     public let effect: PluginActionEffectDTO?
     public let fileAction: String?
+    public let refreshesResults: Bool?
 
     public init(
         id: String,
@@ -193,7 +239,8 @@ public struct PluginActionDTO: Codable, Equatable, Sendable {
         callback: Bool? = nil,
         payload: [String: String]? = nil,
         effect: PluginActionEffectDTO? = nil,
-        fileAction: String? = nil
+        fileAction: String? = nil,
+        refreshesResults: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -203,6 +250,7 @@ public struct PluginActionDTO: Codable, Equatable, Sendable {
         self.payload = payload
         self.effect = effect
         self.fileAction = fileAction
+        self.refreshesResults = refreshesResults
     }
 }
 
@@ -306,5 +354,170 @@ public struct PluginExecuteResultDTO: Codable, Equatable, Sendable {
         self.refresh = refresh
         self.recordUsageKey = recordUsageKey
         self.error = error
+    }
+}
+
+public struct PluginPreferenceOptionDTO: Codable, Equatable, Sendable {
+    public let value: String
+    public let label: String
+
+    public init(value: String, label: String) {
+        self.value = value
+        self.label = label
+    }
+}
+
+public struct PluginPreferenceSpecDTO: Codable, Equatable, Sendable {
+    public let key: String
+    public let type: String
+    public let title: String
+    public let description: String?
+    public let placeholder: String?
+    public let multiline: Bool?
+    public let required: Bool?
+    public let defaultValue: String?
+    public let options: [PluginPreferenceOptionDTO]?
+
+    public init(
+        key: String,
+        type: String,
+        title: String,
+        description: String? = nil,
+        placeholder: String? = nil,
+        multiline: Bool? = nil,
+        required: Bool? = nil,
+        defaultValue: String? = nil,
+        options: [PluginPreferenceOptionDTO]? = nil
+    ) {
+        self.key = key
+        self.type = type
+        self.title = title
+        self.description = description
+        self.placeholder = placeholder
+        self.multiline = multiline
+        self.required = required
+        self.defaultValue = defaultValue
+        self.options = options
+    }
+}
+
+public struct PluginEmptyQueryHintDTO: Codable, Equatable, Sendable {
+    public let title: String
+    public let subtitle: String?
+    public let example: String?
+
+    public init(title: String, subtitle: String? = nil, example: String? = nil) {
+        self.title = title
+        self.subtitle = subtitle
+        self.example = example
+    }
+}
+
+public struct PluginManifestHomeEntryDTO: Codable, Equatable, Sendable {
+    public let canonicalKey: String
+    public let title: String
+    public let subtitle: String?
+    public let symbol: String?
+    public let image: String?
+    public let tint: String?
+    public let score: Double?
+
+    public init(
+        canonicalKey: String,
+        title: String,
+        subtitle: String? = nil,
+        symbol: String? = nil,
+        image: String? = nil,
+        tint: String? = nil,
+        score: Double? = nil
+    ) {
+        self.canonicalKey = canonicalKey
+        self.title = title
+        self.subtitle = subtitle
+        self.symbol = symbol
+        self.image = image
+        self.tint = tint
+        self.score = score
+    }
+}
+
+public struct PluginManifestRuntimeDTO: Codable, Equatable, Sendable {
+    public let mode: String
+    public let command: [String]
+    public let timeoutMs: Int?
+    public let idleTimeoutSec: Int?
+
+    public init(mode: String, command: [String], timeoutMs: Int? = nil, idleTimeoutSec: Int? = nil) {
+        self.mode = mode
+        self.command = command
+        self.timeoutMs = timeoutMs
+        self.idleTimeoutSec = idleTimeoutSec
+    }
+}
+
+public struct PluginManifestDTO: Codable, Equatable, Sendable {
+    public let schemaVersion: Int
+    public let id: String
+    public let name: String
+    public let version: String
+    public let description: String?
+    public let category: String?
+    public let minHostVersion: String?
+    public let keywords: [String]
+    public let supportsGlobalSearch: Bool?
+    public let globalAliases: [String]?
+    public let phase: String?
+    public let runsOnEmptyArgument: Bool?
+    public let priority: Int?
+    public let icon: String?
+    public let legacyProviderID: String?
+    public let homeEntry: PluginManifestHomeEntryDTO?
+    public let emptyQueryHint: PluginEmptyQueryHintDTO?
+    public let runtime: PluginManifestRuntimeDTO
+    public let permissions: [String]?
+    public let preferences: [PluginPreferenceSpecDTO]?
+
+    public init(
+        schemaVersion: Int = 1,
+        id: String,
+        name: String,
+        version: String,
+        description: String? = nil,
+        category: String? = nil,
+        minHostVersion: String? = nil,
+        keywords: [String],
+        supportsGlobalSearch: Bool? = nil,
+        globalAliases: [String]? = nil,
+        phase: String? = nil,
+        runsOnEmptyArgument: Bool? = nil,
+        priority: Int? = nil,
+        icon: String? = nil,
+        legacyProviderID: String? = nil,
+        homeEntry: PluginManifestHomeEntryDTO? = nil,
+        emptyQueryHint: PluginEmptyQueryHintDTO? = nil,
+        runtime: PluginManifestRuntimeDTO,
+        permissions: [String]? = nil,
+        preferences: [PluginPreferenceSpecDTO]? = nil
+    ) {
+        self.schemaVersion = schemaVersion
+        self.id = id
+        self.name = name
+        self.version = version
+        self.description = description
+        self.category = category
+        self.minHostVersion = minHostVersion
+        self.keywords = keywords
+        self.supportsGlobalSearch = supportsGlobalSearch
+        self.globalAliases = globalAliases
+        self.phase = phase
+        self.runsOnEmptyArgument = runsOnEmptyArgument
+        self.priority = priority
+        self.icon = icon
+        self.legacyProviderID = legacyProviderID
+        self.homeEntry = homeEntry
+        self.emptyQueryHint = emptyQueryHint
+        self.runtime = runtime
+        self.permissions = permissions
+        self.preferences = preferences
     }
 }

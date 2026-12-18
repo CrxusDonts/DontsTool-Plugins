@@ -115,7 +115,8 @@ final class ChromePluginTests: XCTestCase {
                 ChromeHistoryEntry(title: "Swift Forums", url: "https://forums.swift.org", visitCount: 5)
             ],
             tabs: [
-                ChromeTab(windowIndex: 1, tabIndex: 1, title: "GitHub", url: "https://github.com", isActive: true)
+                ChromeTab(windowIndex: 1, tabIndex: 1, title: "GitHub", url: "https://github.com", isActive: true),
+                ChromeTab(windowIndex: 1, tabIndex: 2, title: "Apple", url: "https://apple.com", isActive: false)
             ]
         )
         let engine = ChromeEngine(service: mock, tabCacheTTL: 60)
@@ -123,7 +124,16 @@ final class ChromePluginTests: XCTestCase {
         let unified = await engine.search(PluginSearchParams(keyword: "chrome", query: ""))
         // GitHub tab deduplicates GitHub bookmark with trailing slash
         XCTAssertEqual(unified.items.filter { $0.title == "GitHub" }.count, 1)
-        XCTAssertEqual(unified.items.first?.badge?.text, "当前标签")
+        XCTAssertEqual(unified.items.first?.badge?.text, "当前")
+        XCTAssertEqual(unified.items.first?.badge?.tint, "green")
+
+        let appleTab = unified.items.first { $0.title == "Apple" }
+        XCTAssertEqual(appleTab?.badge?.text, "标签页")
+        XCTAssertEqual(appleTab?.badge?.tint, "sky")
+        let closeAction = appleTab?.actions.first { $0.id == "chrome.tab.close" }
+        XCTAssertEqual(closeAction?.presentation, "keepPanelOpen")
+        XCTAssertEqual(closeAction?.refreshesResults, true)
+        XCTAssertTrue(appleTab?.actions.contains(where: { $0.id == "chrome.copyURL" }) == true)
 
         let tabsOnly = await engine.search(PluginSearchParams(keyword: "tab", query: "git"))
         XCTAssertEqual(tabsOnly.items.count, 1)
@@ -134,6 +144,8 @@ final class ChromePluginTests: XCTestCase {
         let bmOnly = await engine.search(PluginSearchParams(keyword: "bm", query: "swift"))
         XCTAssertEqual(bmOnly.items.count, 1)
         XCTAssertEqual(bmOnly.items.first?.badge?.text, "书签")
+        XCTAssertEqual(bmOnly.items.first?.badge?.tint, "amber")
+        XCTAssertEqual(bmOnly.items.first?.actions[1].id, "chrome.copyURL")
 
         // Close tab returns refresh: true and invalidates cache
         let closeResult = await engine.execute(PluginExecuteParams(
@@ -147,5 +159,9 @@ final class ChromePluginTests: XCTestCase {
         _ = await engine.search(PluginSearchParams(keyword: "tab", query: ""))
         let listCallsAfterClose = await mock.listTabsCalls
         XCTAssertEqual(listCallsAfterClose, 2)
+
+        XCTAssertTrue(
+            ChromeControlError.automationDenied.localizedDescription.contains("系统设置 → 隐私与安全性 → 自动化")
+        )
     }
 }

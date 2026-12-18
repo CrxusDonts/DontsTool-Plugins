@@ -16,25 +16,38 @@ public struct OCRPluginEngine: PluginEngine {
         // 1) 用户输入本地图片路径（支持拖拽路径或 ~/... / /...）
         if isLikelyFilePath(query) {
             return PluginSearchResultDTO(
-                items: filePathItems(path: query, status: status, autoCopy: autoCopy)
+                items: filePathItems(
+                    path: query,
+                    defaultEngine: defaultEngine,
+                    defaultMode: defaultMode,
+                    status: status,
+                    autoCopy: autoCopy
+                )
             )
         }
 
-        // 2) 构建标准 OCR 动作列表，并按筛选词过滤排序
-        let allCandidates: [(item: PluginSearchItemDTO, aliases: [String])] = [
-            (
-                makeClipboardAIItem(
-                    mode: defaultMode,
-                    status: status,
-                    autoCopy: autoCopy,
-                    score: 3400
-                ),
-                ["ai", "clip", "clipboard", "paste", "text", "剪贴板", "粘贴", "截图", "提取", "文字", "识图"]
+        // 2) 构建标准 OCR 动作列表，按 defaultEngine 决定首位引擎顺序
+        let aiCandidate: (item: PluginSearchItemDTO, aliases: [String]) = (
+            makeClipboardAIItem(
+                mode: defaultMode,
+                status: status,
+                autoCopy: autoCopy,
+                score: defaultEngine == "local" ? 3350 : 3400
             ),
-            (
-                makeClipboardLocalItem(autoCopy: autoCopy, score: 3300),
-                ["local", "vision", "offline", "fast", "本地", "离线", "快速", "秒识", "剪贴板"]
+            ["ai", "clip", "clipboard", "paste", "text", "剪贴板", "粘贴", "截图", "提取", "文字", "识图"]
+        )
+        let localCandidate: (item: PluginSearchItemDTO, aliases: [String]) = (
+            makeClipboardLocalItem(
+                autoCopy: autoCopy,
+                score: defaultEngine == "local" ? 3450 : 3300
             ),
+            ["local", "vision", "offline", "fast", "本地", "离线", "快速", "秒识", "剪贴板"]
+        )
+        let primaryEngineCandidates = defaultEngine == "local"
+            ? [localCandidate, aiCandidate]
+            : [aiCandidate, localCandidate]
+
+        let allCandidates: [(item: PluginSearchItemDTO, aliases: [String])] = primaryEngineCandidates + [
             (
                 makeClipboardMarkdownItem(status: status, autoCopy: autoCopy, score: 3200),
                 ["md", "markdown", "table", "latex", "code", "表格", "公式", "代码", "还原"]
@@ -79,7 +92,8 @@ public struct OCRPluginEngine: PluginEngine {
             subtitle: status.aiSubtitle,
             score: score,
             canonicalKey: "ocr:clipboard.ai",
-            icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: "blue"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: PluginTint.mist),
             badge: status.aiBadge,
             actions: [
                 PluginActionDTO(
@@ -116,8 +130,9 @@ public struct OCRPluginEngine: PluginEngine {
             subtitle: "Apple Vision · 零延迟离线提取并自动复制，截图不出本机",
             score: score,
             canonicalKey: "ocr:clipboard.local",
-            icon: PluginIconDTO(kind: "symbol", value: "bolt.fill", tint: "amber"),
-            badge: PluginBadgeDTO(text: "离线", tint: "green"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "bolt.fill", tint: PluginTint.sage),
+            badge: PluginBadgeDTO(text: "离线", tint: PluginTint.sage),
             actions: [
                 PluginActionDTO(
                     id: "ocr.clipboard.local.quick",
@@ -163,8 +178,9 @@ public struct OCRPluginEngine: PluginEngine {
                 : status.aiSubtitle,
             score: score,
             canonicalKey: "ocr:clipboard.markdown",
-            icon: PluginIconDTO(kind: "symbol", value: "doc.richtext", tint: "purple"),
-            badge: PluginBadgeDTO(text: "Markdown", tint: "purple"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "doc.richtext", tint: PluginTint.gray),
+            badge: PluginBadgeDTO(text: "md", tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
                     id: "ocr.clipboard.markdown",
@@ -190,8 +206,9 @@ public struct OCRPluginEngine: PluginEngine {
                 : status.aiSubtitle,
             score: score,
             canonicalKey: "ocr:clipboard.translate",
-            icon: PluginIconDTO(kind: "symbol", value: "character.bubble", tint: "teal"),
-            badge: PluginBadgeDTO(text: "翻译", tint: "teal"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "character.bubble", tint: PluginTint.gray),
+            badge: PluginBadgeDTO(text: "tr", tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
                     id: "ocr.clipboard.translate",
@@ -212,37 +229,41 @@ public struct OCRPluginEngine: PluginEngine {
         autoCopy: Bool,
         score: Double
     ) -> PluginSearchItemDTO {
-        PluginSearchItemDTO(
+        let aiAction = PluginActionDTO(
+            id: "ocr.capture.ai",
+            title: "框选截屏（AI 视觉）",
+            symbol: "sparkles",
+            presentation: "openWindow",
+            callback: false,
+            effect: makeOpenOCREffect(source: "capture", engine: "ai", mode: mode, autoCopy: autoCopy)
+        )
+        let localAction = PluginActionDTO(
+            id: "ocr.capture.local",
+            title: "框选截屏（本地离线秒识）",
+            symbol: "bolt.fill",
+            presentation: "dismissThenRun",
+            callback: false,
+            effect: makeOpenOCREffect(
+                source: "capture",
+                engine: "local",
+                mode: "text",
+                autoCopy: autoCopy,
+                immediateCopyOnly: true
+            )
+        )
+        let actions = engine == "local" ? [localAction, aiAction] : [aiAction, localAction]
+
+        return PluginSearchItemDTO(
             title: "框选截屏识图",
             subtitle: "呼出系统交互式选区截屏后立即识别，完成后自动复制",
             score: score,
             canonicalKey: "ocr:capture",
-            icon: PluginIconDTO(kind: "symbol", value: "crop", tint: "indigo"),
-            badge: engine == "local" ? PluginBadgeDTO(text: "离线", tint: "green") : status.aiBadge,
-            actions: [
-                PluginActionDTO(
-                    id: "ocr.capture.ai",
-                    title: "框选截屏（AI 视觉）",
-                    symbol: "sparkles",
-                    presentation: "openWindow",
-                    callback: false,
-                    effect: makeOpenOCREffect(source: "capture", engine: "ai", mode: mode, autoCopy: autoCopy)
-                ),
-                PluginActionDTO(
-                    id: "ocr.capture.local",
-                    title: "框选截屏（本地离线秒识）",
-                    symbol: "bolt.fill",
-                    presentation: "dismissThenRun",
-                    callback: false,
-                    effect: makeOpenOCREffect(
-                        source: "capture",
-                        engine: "local",
-                        mode: "text",
-                        autoCopy: autoCopy,
-                        immediateCopyOnly: true
-                    )
-                )
-            ]
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "crop", tint: PluginTint.gray),
+            badge: engine == "local"
+                ? PluginBadgeDTO(text: "离线", tint: PluginTint.sage)
+                : PluginBadgeDTO(text: "框选", tint: PluginTint.gray),
+            actions: actions
         )
     }
 
@@ -258,8 +279,9 @@ public struct OCRPluginEngine: PluginEngine {
             subtitle: "支持在窗口内连续 ⌘V 粘贴截图、拖入图片或随时切换 AI / 离线引擎",
             score: score,
             canonicalKey: "ocr:workspace",
-            icon: PluginIconDTO(kind: "symbol", value: "text.viewfinder", tint: "blue"),
-            badge: status.aiBadge,
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "text.viewfinder", tint: PluginTint.gray),
+            badge: nil,
             actions: [
                 PluginActionDTO(
                     id: "ocr.workspace.open",
@@ -273,49 +295,69 @@ public struct OCRPluginEngine: PluginEngine {
         )
     }
 
-    private func filePathItems(path: String, status: OCRHostStatus, autoCopy: Bool) -> [PluginSearchItemDTO] {
-        let name = URL(fileURLWithPath: (path as NSString).expandingTildeInPath).lastPathComponent
+    private func filePathItems(
+        path: String,
+        defaultEngine: String,
+        defaultMode: String,
+        status: OCRHostStatus,
+        autoCopy: Bool
+    ) -> [PluginSearchItemDTO] {
+        let expanded = (path as NSString).expandingTildeInPath
+        let displayPath = PathDisplay.abbreviated(expanded)
+        let name = URL(fileURLWithPath: expanded).lastPathComponent
+        let aiTextAction = PluginActionDTO(
+            id: "ocr.file.ai.text",
+            title: "提取文字（AI 视觉）",
+            symbol: "sparkles",
+            presentation: "openWindow",
+            callback: false,
+            effect: makeOpenOCREffect(source: "file", value: path, engine: "ai", mode: defaultMode, autoCopy: autoCopy)
+        )
+        let aiMarkdownAction = PluginActionDTO(
+            id: "ocr.file.ai.markdown",
+            title: "还原 Markdown",
+            symbol: "doc.richtext",
+            presentation: "openWindow",
+            callback: false,
+            effect: makeOpenOCREffect(source: "file", value: path, engine: "ai", mode: "markdown", autoCopy: autoCopy)
+        )
+        let localAction = PluginActionDTO(
+            id: "ocr.file.local",
+            title: "本地离线快速识字",
+            symbol: "bolt.fill",
+            presentation: "dismissThenRun",
+            callback: false,
+            effect: makeOpenOCREffect(
+                source: "file",
+                value: path,
+                engine: "local",
+                mode: "text",
+                autoCopy: autoCopy,
+                immediateCopyOnly: true
+            )
+        )
+        let actions = defaultEngine == "local"
+            ? [localAction, aiTextAction, aiMarkdownAction]
+            : [aiTextAction, aiMarkdownAction, localAction]
+
         return [
             PluginSearchItemDTO(
-                title: "AI 识别图片：\(name)",
-                subtitle: "\(path) · \(status.aiSubtitle)",
+                title: defaultEngine == "local" ? "离线识别图片：\(name)" : "AI 识别图片：\(name)",
+                subtitle: defaultEngine == "local"
+                    ? "\(displayPath) · Apple Vision 离线识别"
+                    : "\(displayPath) · \(status.aiSubtitle)",
                 score: 3500,
-                canonicalKey: "ocr:file.ai:\(path)",
-                icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: "blue"),
-                badge: status.aiBadge,
-                actions: [
-                    PluginActionDTO(
-                        id: "ocr.file.ai.text",
-                        title: "提取文字（AI 视觉）",
-                        symbol: "sparkles",
-                        presentation: "openWindow",
-                        callback: false,
-                        effect: makeOpenOCREffect(source: "file", value: path, engine: "ai", mode: "text", autoCopy: autoCopy)
-                    ),
-                    PluginActionDTO(
-                        id: "ocr.file.ai.markdown",
-                        title: "还原 Markdown",
-                        symbol: "doc.richtext",
-                        presentation: "openWindow",
-                        callback: false,
-                        effect: makeOpenOCREffect(source: "file", value: path, engine: "ai", mode: "markdown", autoCopy: autoCopy)
-                    ),
-                    PluginActionDTO(
-                        id: "ocr.file.local",
-                        title: "本地离线快速识字",
-                        symbol: "bolt.fill",
-                        presentation: "dismissThenRun",
-                        callback: false,
-                        effect: makeOpenOCREffect(
-                            source: "file",
-                            value: path,
-                            engine: "local",
-                            mode: "text",
-                            autoCopy: autoCopy,
-                            immediateCopyOnly: true
-                        )
-                    )
-                ]
+                canonicalKey: "ocr:file:\(path)",
+                group: PluginResultGroup.instant,
+                icon: PluginIconDTO(
+                    kind: "symbol",
+                    value: defaultEngine == "local" ? "bolt.fill" : "sparkles",
+                    tint: defaultEngine == "local" ? PluginTint.sage : PluginTint.mist
+                ),
+                badge: defaultEngine == "local"
+                    ? PluginBadgeDTO(text: "离线", tint: PluginTint.sage)
+                    : status.aiBadge,
+                actions: actions
             )
         ]
     }
@@ -340,7 +382,7 @@ public struct OCRPluginEngine: PluginEngine {
             options["immediateCopyOnly"] = "true"
         }
         return PluginActionEffectDTO(
-            kind: "openOCR",
+            kind: PluginActionEffectKind.openOCR,
             value: value,
             options: options,
             recordUsageKey: Self.entryCanonicalKey
@@ -381,7 +423,7 @@ private struct OCRHostStatus: Sendable {
 
     var aiSubtitle: String {
         guard isConfigured else {
-            return "尚未配置模型，回车打开窗口前往「设置 → 模型服务」绑定视觉模型"
+            return "尚未配置模型，回车前往「设置 → AI 与翻译」绑定视觉模型"
         }
         if let modelName {
             return "使用 \(modelName) 识别截图，完成后自动复制"
@@ -391,8 +433,8 @@ private struct OCRHostStatus: Sendable {
 
     var aiBadge: PluginBadgeDTO? {
         guard isConfigured else {
-            return PluginBadgeDTO(text: "未配置", tint: "amber")
+            return PluginBadgeDTO(text: "未配置", tint: PluginTint.oat)
         }
-        return modelName.map { PluginBadgeDTO(text: $0, tint: "blue") }
+        return modelName.map { PluginBadgeDTO(text: $0, tint: PluginTint.mist) }
     }
 }

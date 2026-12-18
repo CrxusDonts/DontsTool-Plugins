@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "id": "com.donts.file-search",
   "name": "文件搜索",
-  "version": "1.0.0",
-  "description": "输入 file 关键词，在用户主目录内通过 Spotlight 快速检索本地文件",
+  "version": "1.3.0",
+  "description": "输入 file 关键词，在用户主目录或自定义目录内通过 Spotlight 快速检索本地文件",
+  "category": "system",
   "minHostVersion": "0.2.14",
   "keywords": ["file"],
   "supportsGlobalSearch": false,
@@ -14,10 +15,15 @@
   "homeEntry": {
     "canonicalKey": "file:entry",
     "title": "文件搜索",
-    "subtitle": "输入 file 关键词，在主目录内检索本地文件",
+    "subtitle": "按文件名在主目录内检索本地文件",
     "symbol": "doc.text.magnifyingglass",
-    "tint": "blue",
-    "score": 895
+    "tint": "sky",
+    "score": 925
+  },
+  "emptyQueryHint": {
+    "title": "输入文件名开始搜索",
+    "subtitle": "通过本机 Spotlight 检索本地文件，支持 ⌘↵ 访达定位与 ⌘⇧C 复制路径",
+    "example": "file 报告"
   },
   "runtime": {
     "mode": "daemon",
@@ -32,5 +38,38 @@
     "openTerminal",
     "prefill",
     "toast"
+  ],
+  "preferences": [
+    {
+      "key": "searchScope",
+      "type": "string",
+      "title": "搜索范围目录",
+      "description": "以英文逗号分隔多个目录，留空默认搜索用户主目录 ~",
+      "placeholder": "~/Desktop, ~/Documents, ~/Projects",
+      "required": false,
+      "defaultValue": ""
+    },
+    {
+      "key": "excludeFolders",
+      "type": "string",
+      "title": "排除目录名称",
+      "description": "以英文逗号分隔需要忽略的目录名，留空仅过滤隐藏目录与系统目录",
+      "placeholder": "node_modules, .build, dist",
+      "required": false,
+      "defaultValue": ""
+    },
+    {
+      "key": "maxResults",
+      "type": "select",
+      "title": "最大结果数",
+      "description": "单次文件检索最多返回的匹配条目数量",
+      "required": false,
+      "defaultValue": "12",
+      "options": [
+        { "value": "12", "label": "12 条" },
+        { "value": "20", "label": "20 条" },
+        { "value": "30", "label": "30 条" }
+      ]
+    }
   ]
 }

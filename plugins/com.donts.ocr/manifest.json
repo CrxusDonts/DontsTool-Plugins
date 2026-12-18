@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "id": "com.donts.ocr",
   "name": "OCR 识图",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "粘贴截图、框选截屏或选择图片进行文字提取、Markdown 表格公式还原与识图翻译（AI 视觉 + Apple Vision 离线双引擎）",
+  "category": "ai",
   "minHostVersion": "0.5.0",
   "keywords": [
     "ocr",
@@ -24,10 +25,15 @@
   "homeEntry": {
     "canonicalKey": "plugin.com.donts.ocr.home",
     "title": "OCR 识图",
-    "subtitle": "粘贴截图或输入 ocr · AI 视觉与离线双引擎",
+    "subtitle": "截图识字、Markdown 还原与识图翻译",
     "symbol": "text.viewfinder",
-    "tint": "blue",
-    "score": 855
+    "tint": "green",
+    "score": 935
+  },
+  "emptyQueryHint": {
+    "title": "粘贴截图或拖入图片路径识别文字",
+    "subtitle": "支持 AI 视觉与 Apple Vision 离线双引擎，可输入 md / tr / 框选 快速筛选",
+    "example": "ocr ~/Desktop/screenshot.png"
   },
   "runtime": {
     "mode": "daemon",
@@ -44,22 +50,34 @@
   "preferences": [
     {
       "key": "defaultEngine",
-      "type": "string",
-      "title": "默认引擎（ai / local）",
+      "type": "select",
+      "title": "默认引擎",
+      "description": "输入 ocr 后优先排在首位的识别方式",
       "required": false,
-      "defaultValue": "ai"
+      "defaultValue": "ai",
+      "options": [
+        { "value": "ai", "label": "AI 视觉" },
+        { "value": "local", "label": "离线 Vision" }
+      ]
     },
     {
       "key": "defaultMode",
-      "type": "string",
-      "title": "默认输出模式（text / markdown / translate）",
+      "type": "select",
+      "title": "默认输出模式",
+      "description": "AI 视觉识别时的默认输出格式",
       "required": false,
-      "defaultValue": "text"
+      "defaultValue": "text",
+      "options": [
+        { "value": "text", "label": "纯文本" },
+        { "value": "markdown", "label": "Markdown" },
+        { "value": "translate", "label": "翻译" }
+      ]
     },
     {
       "key": "autoCopy",
-      "type": "string",
-      "title": "识别完成后自动复制（true / false）",
+      "type": "boolean",
+      "title": "识别后自动复制",
+      "description": "识别完成自动将结果写入剪贴板",
       "required": false,
       "defaultValue": "true"
     }

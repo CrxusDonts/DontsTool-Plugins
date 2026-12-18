@@ -74,7 +74,7 @@ public enum ChromeControlError: LocalizedError, Equatable, Sendable {
         case .notRunning:
             "Google Chrome 当前未运行"
         case .automationDenied:
-            "读取或控制 Chrome 标签页需要「自动化」权限，请在系统设置 → 隐私与安全性 → 自动化中允许 DontsTool 控制 Google Chrome"
+            "请在「系统设置 → 隐私与安全性 → 自动化」允许 DontsTool 控制 Google Chrome（书签与历史仍可正常使用）"
         case .invalidURL:
             "仅支持打开 HTTP/HTTPS 网址"
         case .actionFailed(let message):

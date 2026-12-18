@@ -21,8 +21,19 @@ public actor IDEProjectsEngine: PluginEngine {
     public func search(_ params: PluginSearchParams) async -> PluginSearchResultDTO {
         let query = params.query.trimmingCharacters(in: .whitespacesAndNewlines)
         let manual = query.hasPrefix("/") || query.hasPrefix("~") || query.contains("://")
+        var candidates = extraApplications
+        if let rawCustomPath = params.preferences["customAppPath"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !rawCustomPath.isEmpty {
+            let expanded = (rawCustomPath as NSString).expandingTildeInPath
+            let url = URL(fileURLWithPath: expanded).standardizedFileURL
+            let displayName = url.deletingPathExtension().lastPathComponent
+            candidates.insert(
+                IDEApplicationCandidate(url: url, bundleID: nil, name: displayName),
+                at: 0
+            )
+        }
         let result = await discovery.discover(
-            applications: extraApplications,
+            applications: candidates,
             manualPath: manual ? query : nil
         )
         guard !Task.isCancelled else { return PluginSearchResultDTO(items: []) }
@@ -80,7 +91,7 @@ public actor IDEProjectsEngine: PluginEngine {
                 try await launcher.openProject(at: projectURL, using: appURL)
                 return PluginExecuteResultDTO(
                     effect: PluginActionEffectDTO(kind: "none"),
-                    recordUsageKey: "idea-project:\(projectURL.path)"
+                    recordUsageKey: Self.entryCanonicalKey
                 )
             } catch {
                 return PluginExecuteResultDTO(error: "无法用 IDEA 打开项目：\(error.localizedDescription)")
@@ -147,10 +158,12 @@ public actor IDEProjectsEngine: PluginEngine {
 
         return PluginSearchItemDTO(
             title: project.name,
-            subtitle: "\(project.url.path) · \(application.name) \(application.version)",
+            subtitle: PathDisplay.abbreviated(project.url.path),
             score: score,
             canonicalKey: key,
+            group: PluginResultGroup.tool,
             icon: PluginIconDTO(kind: "application", value: application.url.path),
+            badge: PluginBadgeDTO(text: application.version, tint: PluginTint.gray),
             actions: actions
         )
     }
@@ -162,14 +175,16 @@ public actor IDEProjectsEngine: PluginEngine {
             score: 1000,
             canonicalKey: "idea-project:hint",
             keyword: "idea",
-            icon: PluginIconDTO(kind: "symbol", value: "folder", tint: "purple"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "folder", tint: PluginTint.mist),
             actions: [
                 PluginActionDTO(
                     id: "idea.project.hint",
                     title: "提示",
                     symbol: "info.circle",
                     presentation: "keepPanelOpen",
-                    effect: PluginActionEffectDTO(kind: "toast", value: message)
+                    effect: PluginActionEffectDTO(kind: "toast", value: message),
+                    refreshesResults: false
                 )
             ]
         )

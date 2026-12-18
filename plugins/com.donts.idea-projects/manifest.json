@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "id": "com.donts.idea-projects",
   "name": "IDEA 项目",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "输入 idea 列出、筛选并用 IntelliJ IDEA 打开最近项目或本地目录",
+  "category": "developer",
   "minHostVersion": "0.2.14",
   "keywords": ["idea"],
   "supportsGlobalSearch": false,
@@ -14,10 +15,15 @@
   "homeEntry": {
     "canonicalKey": "idea-project:entry",
     "title": "IDEA 项目",
-    "subtitle": "输入 idea 列出或筛选最近的 IntelliJ IDEA 项目",
+    "subtitle": "快速打开 IntelliJ IDEA 最近项目或目录",
     "symbol": "folder",
-    "tint": "purple",
-    "score": 898
+    "tint": "sky",
+    "score": 910
+  },
+  "emptyQueryHint": {
+    "title": "筛选 IntelliJ IDEA 最近项目",
+    "subtitle": "输入项目名筛选，或直接输入本地目录路径（如 ~/Desktop/project）",
+    "example": "idea DontsTool"
   },
   "runtime": {
     "mode": "daemon",
@@ -29,8 +35,18 @@
     "clipboard.write",
     "revealInFinder",
     "openTerminal",
-    "openApplication",
     "prefill",
     "toast"
+  ],
+  "preferences": [
+    {
+      "key": "customAppPath",
+      "type": "string",
+      "title": "自定义 IDEA 路径",
+      "description": "留空自动探测系统与 JetBrains Toolbox 中的 IntelliJ IDEA",
+      "placeholder": "/Applications/IntelliJ IDEA.app",
+      "required": false,
+      "defaultValue": ""
+    }
   ]
 }

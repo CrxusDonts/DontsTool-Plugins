@@ -108,6 +108,8 @@ final class IDEProjectsPluginTests: XCTestCase {
         XCTAssertEqual(searchResult.items.count, 1)
         let item = try XCTUnwrap(searchResult.items.first)
         XCTAssertEqual(item.title, "demo-api")
+        XCTAssertEqual(item.subtitle, PathDisplay.abbreviated(projA.standardizedFileURL.path))
+        XCTAssertEqual(item.badge, PluginBadgeDTO(text: "2025.1", tint: "gray"))
         XCTAssertEqual(item.score, 3000)
         XCTAssertEqual(item.actions.map(\.id), [
             "idea.project.open",
@@ -117,13 +119,14 @@ final class IDEProjectsPluginTests: XCTestCase {
         ])
         XCTAssertEqual(item.actions.last?.effect?.kind, "openInTerminal")
 
-        // Execute open action
+        // Execute open action records home entry canonical key for Frecency
         let openAction = try XCTUnwrap(item.actions.first)
         let execResult = await engine.execute(PluginExecuteParams(
             actionId: openAction.id,
             payload: openAction.payload ?? [:]
         ))
         XCTAssertNil(execResult.error)
+        XCTAssertEqual(execResult.recordUsageKey, IDEProjectsEngine.entryCanonicalKey)
         let opened = await launcher.opened
         XCTAssertEqual(opened.count, 1)
         XCTAssertEqual(opened.first?.project.standardizedFileURL.path, projA.standardizedFileURL.path)
@@ -131,5 +134,21 @@ final class IDEProjectsPluginTests: XCTestCase {
         // Manual directory path
         let manualResult = await engine.search(PluginSearchParams(keyword: "idea", query: projB.path))
         XCTAssertEqual(manualResult.items.first?.title, "other-web")
+
+        // Custom IDE path preference works even when default roots are empty
+        let customDiscovery = IDEProjectDiscovery(
+            homeDirectory: root,
+            jetBrainsDirectory: jbDir,
+            applicationRoots: [],
+            includeLaunchServices: false
+        )
+        let customEngine = IDEProjectsEngine(discovery: customDiscovery, launcher: launcher)
+        let customResult = await customEngine.search(PluginSearchParams(
+            keyword: "idea",
+            query: "demo-api",
+            preferences: ["customAppPath": appURL.path]
+        ))
+        XCTAssertEqual(customResult.items.first?.title, "demo-api")
+        XCTAssertEqual(customResult.items.first?.badge?.text, "2025.1")
     }
 }

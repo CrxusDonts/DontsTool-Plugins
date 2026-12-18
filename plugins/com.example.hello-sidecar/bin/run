@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Minimal DontsTool NDJSON JSON-RPC 2.0 sidecar example plugin."""
+"""DontsTool NDJSON JSON-RPC 2.0 Fog Stack v1.3.0 reference sidecar plugin."""
 
 import json
 import sys
+
+echo_count = 0
 
 
 def send(payload: dict) -> None:
@@ -10,21 +12,42 @@ def send(payload: dict) -> None:
     sys.stdout.flush()
 
 
+def format_greeting(query: str, prefs: dict) -> str:
+    prefix = (prefs.get("greeting") or "Hello").strip() or "Hello"
+    style = (prefs.get("style") or "friendly").strip().lower()
+    uppercase = (prefs.get("uppercase") or "false").strip().lower() in ("true", "1", "yes")
+
+    target = query if query else "DontsTool Sidecar"
+    if style == "formal":
+        text = f"{prefix}, {target}."
+    elif style == "minimal":
+        text = f"{prefix} {target}"
+    else:
+        text = f"{prefix}, {target}!" if query else f"{prefix} from {target}!"
+
+    return text.upper() if uppercase else text
+
+
 def handle_search(req_id: int, params: dict) -> None:
     query = (params.get("query") or "").strip()
+    prefs = params.get("preferences") or {}
     host_context = params.get("hostContext") or {}
     host_version = host_context.get("hostVersion") or "unknown"
-    greeting = f"Hello, {query}!" if query else "Hello from DontsTool Sidecar!"
-    subtitle = f"来自纯 Python 脚本插件（宿主版本：{host_version}）"
+
+    greeting = format_greeting(query, prefs)
+    style = (prefs.get("style") or "friendly").strip().lower() or "friendly"
+    count_suffix = f" · 已回调刷新 {echo_count} 次" if echo_count > 0 else ""
+    subtitle = f"Python Sidecar · 宿主 {host_version} · 风格 {style}{count_suffix}"
 
     items = [
         {
             "title": greeting,
             "subtitle": subtitle,
-            "score": 2000,
+            "score": 2400 if query else 2000,
             "canonicalKey": f"hello-sidecar:{query or 'default'}",
+            "group": "instant" if query else "tool",
             "icon": {"kind": "symbol", "value": "sparkles", "tint": "amber"},
-            "badge": {"text": "Python", "tint": "teal"},
+            "badge": {"text": "Python", "tint": "green"},
             "actions": [
                 {
                     "id": "hello.copy",
@@ -40,10 +63,11 @@ def handle_search(req_id: int, params: dict) -> None:
                 },
                 {
                     "id": "hello.echo",
-                    "title": "回调插件测试",
-                    "symbol": "bolt.circle",
+                    "title": "回调并原地刷新",
+                    "symbol": "arrow.clockwise.circle",
                     "presentation": "keepPanelOpen",
                     "callback": True,
+                    "refreshesResults": True,
                     "payload": {"text": greeting},
                 },
             ],
@@ -53,9 +77,11 @@ def handle_search(req_id: int, params: dict) -> None:
 
 
 def handle_execute(req_id: int, params: dict) -> None:
+    global echo_count
     action_id = params.get("actionId") or ""
     payload = params.get("payload") or {}
     if action_id == "hello.echo":
+        echo_count += 1
         text = payload.get("text") or "Hello!"
         send(
             {
@@ -63,7 +89,8 @@ def handle_execute(req_id: int, params: dict) -> None:
                 "id": req_id,
                 "result": {
                     "effect": {"kind": "none"},
-                    "toast": f"Sidecar 回调成功：{text}",
+                    "toast": f"Sidecar 回调刷新成功（第 {echo_count} 次）：{text}",
+                    "refresh": True,
                     "recordUsageKey": "hello-sidecar:entry",
                 },
             }

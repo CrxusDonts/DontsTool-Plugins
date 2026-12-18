@@ -3,8 +3,13 @@ import FileSearchCore
 import Foundation
 import XCTest
 
-private struct MockCommandRunner: CommandRunning {
+private actor CapturingCommandRunner: CommandRunning {
     let result: CommandResult
+    var capturedArguments: [[String]] = []
+
+    init(result: CommandResult) {
+        self.result = result
+    }
 
     func run(
         executable: String,
@@ -12,7 +17,8 @@ private struct MockCommandRunner: CommandRunning {
         timeout: Duration,
         captureStderr: Bool
     ) async throws -> CommandResult {
-        result
+        capturedArguments.append(arguments)
+        return result
     }
 }
 
@@ -26,7 +32,7 @@ final class FileSearchPluginTests: XCTestCase {
         /System/Library/report.txt
         /Users/tester/Documents/report.pdf
         """
-        let runner = MockCommandRunner(result: CommandResult(output: output, terminationStatus: 0, timedOut: false))
+        let runner = CapturingCommandRunner(result: CommandResult(output: output, terminationStatus: 0, timedOut: false))
         let service = FileSearchService(runner: runner, searchRoot: URL(fileURLWithPath: "/Users/tester"))
         let engine = FileSearchEngine(service: service)
 
@@ -36,10 +42,11 @@ final class FileSearchPluginTests: XCTestCase {
         let res = await engine.search(PluginSearchParams(keyword: "file", query: "report"))
         XCTAssertNil(res.notice)
         XCTAssertEqual(res.items.count, 2)
-        XCTAssertEqual(res.items[0].title, "report-final.pdf") // both prefix=900, localizedStandardCompare: report-final vs report.pdf -> "-" < "."
+        XCTAssertEqual(res.items[0].title, "report-final.pdf")
         for item in res.items {
             XCTAssertEqual(item.group, "file")
             XCTAssertEqual(item.icon?.kind, "file")
+            XCTAssertNil(item.badge)
             XCTAssertEqual(item.actions.map(\.id), ["file.open", "file.reveal", "file.copyPath", "file.openInTerminal"])
             XCTAssertEqual(item.actions[0].effect?.kind, "openFile")
             XCTAssertEqual(item.actions[1].fileAction, "reveal")
@@ -50,23 +57,47 @@ final class FileSearchPluginTests: XCTestCase {
         }
     }
 
+    func testFileSearchPreferencesScopeExcludeAndMaxResults() async throws {
+        let output = (1...20).map { i in
+            "/Users/tester/Projects/report-\(i).md"
+        }.joined(separator: "\n") + "\n/Users/tester/Projects/node_modules/report-ignored.md\n"
+        let runner = CapturingCommandRunner(result: CommandResult(output: output, terminationStatus: 0, timedOut: false))
+        let service = FileSearchService(runner: runner, searchRoot: URL(fileURLWithPath: "/Users/tester"))
+        let engine = FileSearchEngine(service: service, directoryValidator: { _ in true })
+
+        let res = await engine.search(PluginSearchParams(
+            keyword: "file",
+            query: "report",
+            preferences: [
+                "searchScope": "/Users/tester/Desktop, /Users/tester/Projects",
+                "excludeFolders": "node_modules, dist",
+                "maxResults": "20"
+            ]
+        ))
+
+        let args = await runner.capturedArguments.first ?? []
+        XCTAssertEqual(args, ["-name", "report", "-onlyin", "/Users/tester/Desktop", "-onlyin", "/Users/tester/Projects"])
+        XCTAssertEqual(res.items.count, 20)
+        XCTAssertFalse(res.items.contains(where: { $0.canonicalKey.contains("node_modules") }))
+    }
+
     func testFileSearchTimeoutAndErrorNotices() async {
-        let timeoutRunner = MockCommandRunner(result: CommandResult(output: "", terminationStatus: 15, timedOut: true))
+        let timeoutRunner = CapturingCommandRunner(result: CommandResult(output: "", terminationStatus: 15, timedOut: true))
         let timeoutEngine = FileSearchEngine(service: FileSearchService(runner: timeoutRunner))
         let timeoutRes = await timeoutEngine.search(PluginSearchParams(keyword: "file", query: "notes"))
         XCTAssertTrue(timeoutRes.items.isEmpty)
-        XCTAssertEqual(timeoutRes.notice, "文件搜索超时")
+        XCTAssertTrue(timeoutRes.notice?.contains("Spotlight 检索超时") == true)
 
-        let partialRunner = MockCommandRunner(result: CommandResult(output: "/Users/tester/notes.md\n", terminationStatus: 15, timedOut: true))
+        let partialRunner = CapturingCommandRunner(result: CommandResult(output: "/Users/tester/notes.md\n", terminationStatus: 15, timedOut: true))
         let partialEngine = FileSearchEngine(service: FileSearchService(runner: partialRunner))
         let partialRes = await partialEngine.search(PluginSearchParams(keyword: "file", query: "notes"))
         XCTAssertEqual(partialRes.items.count, 1)
         XCTAssertEqual(partialRes.notice, "文件搜索较慢，已显示部分结果")
 
-        let failedRunner = MockCommandRunner(result: CommandResult(output: "", terminationStatus: 1, timedOut: false))
+        let failedRunner = CapturingCommandRunner(result: CommandResult(output: "", terminationStatus: 1, timedOut: false))
         let failedEngine = FileSearchEngine(service: FileSearchService(runner: failedRunner))
         let failedRes = await failedEngine.search(PluginSearchParams(keyword: "file", query: "notes"))
         XCTAssertTrue(failedRes.items.isEmpty)
-        XCTAssertEqual(failedRes.notice, "文件搜索不可用")
+        XCTAssertTrue(failedRes.notice?.contains("Spotlight 检索不可用") == true)
     }
 }

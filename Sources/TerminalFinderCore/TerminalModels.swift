@@ -53,7 +53,7 @@ public enum TerminalAppCatalog {
         TerminalAppDescriptor(
             bundleID: ghosttyBundleID,
             displayName: "Ghostty",
-            aliases: ["ghostty", "otty"]
+            aliases: ["ghostty"]
         ),
         TerminalAppDescriptor(
             bundleID: warpBundleID,

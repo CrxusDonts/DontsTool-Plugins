@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "id": "com.example.hello-sidecar",
   "name": "Hello Sidecar 示例",
-  "version": "1.0.0",
-  "description": "纯 Python 脚本 Sidecar 示例插件，演示多语言 NDJSON JSON-RPC 2.0 协议",
+  "version": "1.3.0",
+  "description": "纯 Python 脚本 Sidecar 示例插件，演示多语言 NDJSON JSON-RPC 2.0 协议、偏好设置与原地刷新",
+  "category": "example",
   "minHostVersion": "0.2.14",
   "keywords": ["hello"],
   "supportsGlobalSearch": false,
@@ -14,10 +15,15 @@
   "homeEntry": {
     "canonicalKey": "hello-sidecar:entry",
     "title": "Hello Sidecar 示例",
-    "subtitle": "输入 hello <任意内容> 体验脚本型 Sidecar 插件",
+    "subtitle": "输入 hello 体验脚本型 Sidecar 完整协议",
     "symbol": "sparkles",
     "tint": "amber",
     "score": 700
+  },
+  "emptyQueryHint": {
+    "title": "体验多语言 Sidecar 插件协议",
+    "subtitle": "输入任意内容查看即时问候结果，支持偏好设置与 ⌘↵ 原地回调刷新",
+    "example": "hello Fog Stack"
   },
   "runtime": {
     "mode": "daemon",
@@ -28,6 +34,39 @@
   "permissions": [
     "clipboard.write",
     "prefill",
-    "toast"
+    "toast",
+    "refresh"
+  ],
+  "preferences": [
+    {
+      "key": "greeting",
+      "type": "string",
+      "title": "问候前缀",
+      "description": "自定义问候语开头，留空默认使用 Hello",
+      "placeholder": "Hello",
+      "required": false,
+      "defaultValue": "Hello"
+    },
+    {
+      "key": "style",
+      "type": "select",
+      "title": "问候风格",
+      "description": "控制问候语的语气与标点",
+      "required": false,
+      "defaultValue": "friendly",
+      "options": [
+        { "value": "friendly", "label": "友好" },
+        { "value": "formal", "label": "正式" },
+        { "value": "minimal", "label": "极简" }
+      ]
+    },
+    {
+      "key": "uppercase",
+      "type": "boolean",
+      "title": "全部大写输出",
+      "description": "开启后将生成的问候语转为大写字母",
+      "required": false,
+      "defaultValue": "false"
+    }
   ]
 }

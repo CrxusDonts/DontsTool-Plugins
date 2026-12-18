@@ -66,6 +66,22 @@ jobs:
                   assert not subpath or os.path.isfile(os.path.join(tmp, subpath, "manifest.json")), (
                       f"Invalid subpath {subpath!r} in catalog.json for standalone archive {zpath}"
                   )
+                  assert catalog_entry.get("category") == manifest.get("category") and catalog_entry.get("category"), (
+                      f"Missing or mismatched category in catalog.json for {manifest['id']}"
+                  )
+                  assert catalog_entry.get("keywords") == manifest.get("keywords") and catalog_entry.get("keywords"), (
+                      f"Missing or mismatched keywords in catalog.json for {manifest['id']}"
+                  )
+                  home_entry = manifest.get("homeEntry") or {}
+                  assert catalog_entry.get("symbol") == home_entry.get("symbol") and catalog_entry.get("symbol"), (
+                      f"Missing or mismatched symbol in catalog.json for {manifest['id']}"
+                  )
+                  assert catalog_entry.get("tint") == home_entry.get("tint") and catalog_entry.get("tint"), (
+                      f"Missing or mismatched tint in catalog.json for {manifest['id']}"
+                  )
+                  assert catalog_entry.get("permissions") == manifest.get("permissions"), (
+                      f"Mismatched permissions in catalog.json for {manifest['id']}"
+                  )
                   cmd = [os.path.join(tmp, manifest["runtime"]["command"][0])] + manifest["runtime"]["command"][1:]
                   assert os.access(cmd[0], os.X_OK), f"Entrypoint not executable: {cmd[0]}"
                   keyword = manifest["keywords"][0]

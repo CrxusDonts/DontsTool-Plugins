@@ -30,8 +30,9 @@ final class QuickAIPluginTests: XCTestCase {
 
         let first = try XCTUnwrap(result.items.first)
         XCTAssertEqual(first.title, "新建 AI 对话")
+        XCTAssertEqual(first.group, "tool")
         XCTAssertEqual(first.subtitle, "使用 Gemini · gemini-2.5-flash 流式回答")
-        XCTAssertEqual(first.badge?.text, "gemini-2.5-flash")
+        XCTAssertEqual(first.badge, PluginBadgeDTO(text: "gemini-2.5-flash", tint: "sky"))
         let newChatAction = try XCTUnwrap(first.actions.first)
         XCTAssertEqual(newChatAction.presentation, "openWindow")
         XCTAssertEqual(newChatAction.callback, false)
@@ -50,6 +51,13 @@ final class QuickAIPluginTests: XCTestCase {
             "提炼要点与总结",
             "带剪贴板截图问 AI"
         ])
+
+        // Verify all 6 presets use neutral Fog gray badges and prefill does not mark refreshesResults
+        for presetItem in result.items.dropFirst() {
+            XCTAssertEqual(presetItem.group, "tool")
+            XCTAssertEqual(presetItem.badge?.tint, "gray")
+            XCTAssertEqual(presetItem.actions[1].refreshesResults, false)
+        }
 
         // Verify each preset has primary openAI (autoSend=false) + secondary prefill
         let fixItem = result.items[2]
@@ -115,6 +123,8 @@ final class QuickAIPluginTests: XCTestCase {
 
         let top = fixResult.items[0]
         XCTAssertEqual(top.title, "排查报错：Cannot find 'Foo' in scope")
+        XCTAssertEqual(top.group, "instant")
+        XCTAssertEqual(top.badge, PluginBadgeDTO(text: "fix", tint: "gray"))
         XCTAssertEqual(top.actions[0].presentation, "openWindow")
         XCTAssertEqual(top.actions[0].callback, false)
         XCTAssertEqual(top.actions[0].effect?.kind, "openAI")
@@ -126,6 +136,7 @@ final class QuickAIPluginTests: XCTestCase {
 
         let fallback = fixResult.items[1]
         XCTAssertEqual(fallback.title, "直接问 AI：fix Cannot find 'Foo' in scope")
+        XCTAssertEqual(fallback.group, "tool")
         XCTAssertEqual(fallback.actions[0].effect?.kind, "openAI")
         XCTAssertEqual(fallback.actions[0].effect?.value, "fix Cannot find 'Foo' in scope")
         XCTAssertEqual(fallback.actions[0].effect?.options?["autoSend"], "true")
@@ -166,6 +177,7 @@ final class QuickAIPluginTests: XCTestCase {
 
         let ask = result.items[0]
         XCTAssertEqual(ask.title, "问 AI：Swift 6 Sendable 怎么用")
+        XCTAssertEqual(ask.group, "instant")
         XCTAssertEqual(ask.actions.count, 3)
         XCTAssertEqual(ask.actions[0].presentation, "openWindow")
         XCTAssertEqual(ask.actions[0].callback, false)
@@ -186,6 +198,8 @@ final class QuickAIPluginTests: XCTestCase {
             "quick-ai:shortcut:polish"
         ])
         for shortcut in shortcuts {
+            XCTAssertEqual(shortcut.group, "tool")
+            XCTAssertEqual(shortcut.badge?.tint, "gray")
             let primary = try XCTUnwrap(shortcut.actions.first)
             XCTAssertEqual(primary.callback, false)
             XCTAssertEqual(primary.effect?.kind, "openAI")
@@ -193,6 +207,18 @@ final class QuickAIPluginTests: XCTestCase {
             XCTAssertEqual(primary.effect?.options?["autoSend"], "true")
             XCTAssertTrue(primary.effect?.options?["systemPrompt"]?.contains("始终附带代码示例") == true)
         }
+
+        // autoSendByDefault = false swaps draft to primary and send to secondary
+        let draftDefaultResult = await engine.search(PluginSearchParams(
+            keyword: "ai",
+            query: "解释 Swift 宏",
+            preferences: ["autoSendByDefault": "false"],
+            hostContext: configuredGeminiContext
+        ))
+        let draftAsk = try XCTUnwrap(draftDefaultResult.items.first)
+        XCTAssertEqual(draftAsk.group, "instant")
+        XCTAssertEqual(draftAsk.actions[0].effect?.options?["autoSend"], "false")
+        XCTAssertEqual(draftAsk.actions[1].effect?.options?["autoSend"], "true")
     }
 
     func testQuickAIExecutableEndToEndStdioNDJSON() throws {

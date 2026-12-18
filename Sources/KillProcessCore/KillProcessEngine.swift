@@ -57,12 +57,15 @@ public actor KillProcessEngine: PluginEngine {
             )])
         }
 
+        let exactPID = Int32(query)
         let items = ranked.prefix(30).map { entry in
-            makeProcessItem(
+            let isExactPID = exactPID != nil && entry.process.pid == exactPID
+            return makeProcessItem(
                 entry.process,
                 score: entry.score,
                 matchingNameCount: nameCounts[entry.process.name.lowercased(), default: 1],
-                portBadge: nil
+                portBadge: nil,
+                group: isExactPID ? PluginResultGroup.instant : PluginResultGroup.tool
             )
         }
         return PluginSearchResultDTO(items: items)
@@ -158,7 +161,8 @@ public actor KillProcessEngine: PluginEngine {
                 process,
                 score: 3000 - Double(index),
                 matchingNameCount: nameCounts[process.name.lowercased(), default: 1],
-                portBadge: ":\(port)"
+                portBadge: ":\(port)",
+                group: PluginResultGroup.instant
             )
         }
         return PluginSearchResultDTO(items: items)
@@ -230,30 +234,32 @@ public actor KillProcessEngine: PluginEngine {
         _ process: RunningProcess,
         score: Double,
         matchingNameCount: Int,
-        portBadge: String?
+        portBadge: String?,
+        group: String
     ) -> PluginSearchItemDTO {
         let icon: PluginIconDTO
         if let appPath = process.appBundlePath {
             icon = PluginIconDTO(kind: "application", value: appPath)
         } else {
-            icon = PluginIconDTO(kind: "symbol", value: "terminal", tint: "gray")
+            icon = PluginIconDTO(kind: "symbol", value: "terminal", tint: PluginTint.gray)
         }
 
         let badgeText = portBadge.map { "\($0) · \(process.formattedMemory)" } ?? process.formattedMemory
         let badgeTint: String
         if portBadge != nil {
-            badgeTint = "blue"
+            badgeTint = PluginTint.mist
         } else if process.memoryBytes >= 1_073_741_824 || process.cpuPercent >= 80 {
-            badgeTint = "red"
+            badgeTint = PluginTint.blush
         } else if process.memoryBytes >= 314_572_800 || process.cpuPercent >= 30 {
-            badgeTint = "amber"
+            badgeTint = PluginTint.oat
         } else {
-            badgeTint = "gray"
+            badgeTint = PluginTint.gray
         }
 
-        let summaryPath = process.commandLine.count > 96
-            ? String(process.commandLine.prefix(96)) + "…"
-            : process.commandLine
+        let abbreviatedCommand = abbreviateCommandLine(process.commandLine)
+        let summaryPath = abbreviatedCommand.count > 96
+            ? String(abbreviatedCommand.prefix(96)) + "…"
+            : abbreviatedCommand
         let subtitle = "PID \(process.pid) · CPU \(process.formattedCPU) · \(summaryPath)"
 
         var actions: [PluginActionDTO] = [
@@ -263,7 +269,8 @@ public actor KillProcessEngine: PluginEngine {
                 symbol: "xmark.circle",
                 presentation: "keepPanelOpen",
                 callback: true,
-                payload: ["pid": String(process.pid), "name": process.name, "signal": "terminate"]
+                payload: ["pid": String(process.pid), "name": process.name, "signal": "terminate"],
+                refreshesResults: true
             ),
             PluginActionDTO(
                 id: "process.forceKill",
@@ -271,7 +278,8 @@ public actor KillProcessEngine: PluginEngine {
                 symbol: "bolt.slash.circle",
                 presentation: "keepPanelOpen",
                 callback: true,
-                payload: ["pid": String(process.pid), "name": process.name, "signal": "forceKill"]
+                payload: ["pid": String(process.pid), "name": process.name, "signal": "forceKill"],
+                refreshesResults: true
             )
         ]
 
@@ -282,7 +290,8 @@ public actor KillProcessEngine: PluginEngine {
                 symbol: "xmark.circle.fill",
                 presentation: "keepPanelOpen",
                 callback: true,
-                payload: ["name": process.name, "signal": "terminate"]
+                payload: ["name": process.name, "signal": "terminate"],
+                refreshesResults: true
             ))
             actions.append(PluginActionDTO(
                 id: "process.forceKillAll",
@@ -290,7 +299,8 @@ public actor KillProcessEngine: PluginEngine {
                 symbol: "bolt.slash.fill",
                 presentation: "keepPanelOpen",
                 callback: true,
-                payload: ["name": process.name, "signal": "forceKill"]
+                payload: ["name": process.name, "signal": "forceKill"],
+                refreshesResults: true
             ))
         }
 
@@ -340,10 +350,21 @@ public actor KillProcessEngine: PluginEngine {
             subtitle: subtitle,
             score: score,
             canonicalKey: "process:\(process.pid)",
+            group: group,
             icon: icon,
             badge: PluginBadgeDTO(text: badgeText, tint: badgeTint),
             actions: actions
         )
+    }
+
+    private func abbreviateCommandLine(_ commandLine: String) -> String {
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        guard !home.isEmpty, home != "/" else { return PathDisplay.abbreviated(commandLine) }
+        var replaced = commandLine.replacingOccurrences(of: home + "/", with: "~/")
+        if replaced == home {
+            replaced = "~"
+        }
+        return replaced
     }
 
     private func hintItem(title: String, subtitle: String) -> PluginSearchItemDTO {
@@ -352,14 +373,16 @@ public actor KillProcessEngine: PluginEngine {
             subtitle: subtitle,
             score: 1000,
             canonicalKey: "process:hint",
-            icon: PluginIconDTO(kind: "symbol", value: "xmark.octagon", tint: "gray"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "xmark.octagon", tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
                     id: "process.hint",
                     title: "提示",
                     symbol: "info.circle",
                     presentation: "keepPanelOpen",
-                    effect: PluginActionEffectDTO(kind: "toast", value: subtitle)
+                    effect: PluginActionEffectDTO(kind: "toast", value: subtitle),
+                    refreshesResults: false
                 )
             ]
         )

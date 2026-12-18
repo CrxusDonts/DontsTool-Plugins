@@ -62,7 +62,7 @@ public enum QuickAIPresets {
             triggers: ["code", "explain", "解释"],
             primaryTrigger: "code",
             symbol: "chevron.left.forwardslash.chevron.right",
-            tint: "indigo",
+            tint: "gray",
             badgeText: "code",
             systemPrompt: "你是资深软件工程师与技术导师。请用清晰简洁的中文解释用户提供的代码、API 或技术概念，先给出一句话结论，再说明关键原理、常见坑与简短示例。",
             isQuickShortcut: true
@@ -76,7 +76,7 @@ public enum QuickAIPresets {
             triggers: ["fix", "debug", "报错"],
             primaryTrigger: "fix",
             symbol: "wrench.and.screwdriver",
-            tint: "orange",
+            tint: "gray",
             badgeText: "fix",
             systemPrompt: "你是经验丰富的故障排查专家。请根据用户提供的报错日志或异常现象，先给出最可能的根因排序，再提供可直接验证的排查步骤与最小修复方案，回复用简洁中文。",
             isQuickShortcut: true
@@ -90,7 +90,7 @@ public enum QuickAIPresets {
             triggers: ["polish", "rewrite", "润色"],
             primaryTrigger: "polish",
             symbol: "wand.and.stars",
-            tint: "purple",
+            tint: "gray",
             badgeText: "polish",
             systemPrompt: "你是严谨的文字编辑。请在保持原意的前提下润色改写用户的文本，使其自然、清晰、克制；若原文为英文则输出更地道的英文，否则输出简洁中文，直接给出改写结果，必要时附一行改动要点。",
             isQuickShortcut: true
@@ -104,7 +104,7 @@ public enum QuickAIPresets {
             triggers: ["cmd", "regex", "命令"],
             primaryTrigger: "cmd",
             symbol: "terminal",
-            tint: "teal",
+            tint: "gray",
             badgeText: "cmd",
             systemPrompt: "你是 macOS / Unix 命令行与正则表达式专家。请优先给出可直接复制执行的命令或正则（默认适配 macOS zsh 与 BSD 工具差异），再用简短要点解释关键参数与风险提示。",
             isQuickShortcut: false
@@ -118,7 +118,7 @@ public enum QuickAIPresets {
             triggers: ["sum", "summary", "总结"],
             primaryTrigger: "sum",
             symbol: "text.alignleft",
-            tint: "green",
+            tint: "gray",
             badgeText: "sum",
             systemPrompt: "你是高效的信息提炼助手。请将用户输入的长文、会议记录或资料压缩为结构化要点，按「核心结论 / 关键事实 / 待办与风险」输出，用简洁中文，不遗漏关键数字与结论。",
             isQuickShortcut: false
@@ -132,7 +132,7 @@ public enum QuickAIPresets {
             triggers: ["img", "image", "pic", "看图", "图"],
             primaryTrigger: "img",
             symbol: "photo.badge.plus",
-            tint: "blue",
+            tint: "gray",
             badgeText: "img",
             systemPrompt: "你是精通界面设计、代码报错与图表分析的多模态助手。请结合用户附带的截图与问题直接给出清晰、准确的中文结论与可执行建议。",
             isQuickShortcut: false,

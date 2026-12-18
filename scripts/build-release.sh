@@ -144,18 +144,28 @@ import json, sys
 manifest_path, plugin_id, version, download_url, sha256, official_str = sys.argv[1:7]
 with open(manifest_path, "r", encoding="utf-8") as f:
     m = json.load(f)
+home_entry = m.get("homeEntry") or {}
 entry = {
     "id": plugin_id,
     "name": m["name"],
     "summary": m.get("description") or "",
     "version": version,
-    "minHostVersion": m.get("minHostVersion"),
     "downloadURL": download_url,
     "sha256": sha256,
     "official": official_str.lower() == "true",
 }
-if entry["minHostVersion"] is None:
-    del entry["minHostVersion"]
+if m.get("minHostVersion"):
+    entry["minHostVersion"] = m["minHostVersion"]
+if m.get("category"):
+    entry["category"] = m["category"]
+if m.get("keywords"):
+    entry["keywords"] = m["keywords"]
+if home_entry.get("symbol"):
+    entry["symbol"] = home_entry["symbol"]
+if home_entry.get("tint"):
+    entry["tint"] = home_entry["tint"]
+if m.get("permissions") is not None:
+    entry["permissions"] = m["permissions"]
 print(json.dumps(entry, ensure_ascii=False))
 PY
 

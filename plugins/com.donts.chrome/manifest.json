@@ -2,22 +2,40 @@
   "schemaVersion": 1,
   "id": "com.donts.chrome",
   "name": "Google Chrome",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "搜索、切换与关闭 Google Chrome 标签页，并检索书签与浏览历史",
+  "category": "productivity",
   "minHostVersion": "0.2.14",
   "keywords": ["chrome", "ch", "tab", "tabs", "标签页", "bm", "书签"],
   "supportsGlobalSearch": false,
-  "globalAliases": ["chrome", "google chrome", "tab", "tabs", "bookmark", "bookmarks", "书签", "标签页", "浏览器历史"],
+  "globalAliases": [
+    "chrome",
+    "ch",
+    "google chrome",
+    "tab",
+    "tabs",
+    "bookmark",
+    "bookmarks",
+    "书签",
+    "标签页",
+    "浏览器",
+    "浏览器历史"
+  ],
   "phase": "fast",
   "runsOnEmptyArgument": true,
   "priority": 50,
   "homeEntry": {
     "canonicalKey": "chrome:entry",
     "title": "Google Chrome",
-    "subtitle": "输入 chrome 搜索标签页、书签和历史（tab 只搜标签页，bm 只搜书签）",
+    "subtitle": "搜索标签页、书签与历史（tab / bm）",
     "symbol": "globe",
-    "tint": "blue",
-    "score": 900
+    "tint": "sky",
+    "score": 930
+  },
+  "emptyQueryHint": {
+    "title": "搜索 Chrome 标签页、书签与历史",
+    "subtitle": "支持 tab 只搜标签页、bm 只搜书签，⌘↵ 关闭标签页，⌘⇧C 复制网址",
+    "example": "chrome github"
   },
   "runtime": {
     "mode": "daemon",
@@ -27,7 +45,6 @@
   },
   "permissions": [
     "clipboard.write",
-    "openURL",
     "prefill",
     "toast",
     "refresh"

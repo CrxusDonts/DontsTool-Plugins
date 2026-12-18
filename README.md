@@ -8,26 +8,26 @@
 
 DontsTool `v0.3.0` 已默认内置本仓库（`CrxusDonts/DontsTool-Plugins`）作为官方插件源，无需额外配置即可使用：
 
-1. 打开 **DontsTool 设置 → 插件**，页面会自动拉取「DontsTool 官方插件仓库」的最新目录（`releases/latest/download/catalog.json`）。
-2. 在官方插件源顶部点击 **安装全部推荐插件** 可批量安装全部官方 Swift 插件，也可在下方列表中逐个点击 **安装**（包含示例插件 `com.example.hello-sidecar`）。
-3. 每次安装或更新前，DontsTool 会先下载压缩包并核验 SHA-256 与 `manifest.json`，再弹出确认框列出插件版本、来源仓库、关键词及申请权限；点击确认后才会原子写入用户插件目录并热重载生效。
-4. 如需手动重新添加本源或其他第三方仓库，可在 **添加插件源** 中输入 `CrxusDonts/DontsTool-Plugins`、GitHub 仓库链接或 `https://…/catalog.json` 地址，点击 **添加源**。
-5. 在 **已安装插件** 区块中，可通过开关随时启用或停用插件、点击 **检查更新** / **更新** 升级到新版本，或点击 **卸载** 移除插件文件并立即停止其进程（已保存的插件偏好设置会保留）。
+1. 打开 **DontsTool 设置 → 工具与插件 → 插件市场**，页面会自动拉取「DontsTool 官方插件仓库」的最新目录（`releases/latest/download/catalog.json`）。
+2. 在官方插件源顶部点击 **一键安装全部推荐（7 个）** 可批量安装全部官方 Swift 插件，也可在下方列表中逐个点击 **安装**（包含示例插件 `com.example.hello-sidecar`）。
+3. 每次安装或更新前，DontsTool 会先下载压缩包并核验 SHA-256 与 `manifest.json`，再弹出确认框列出插件版本、来源仓库、运行模式、关键词、可配置项与申请权限；点击确认后才会原子写入用户插件目录并热重载生效。
+4. 如需手动重新添加本源或其他第三方仓库，可在插件市场底部的 **插件源管理** 中输入 `CrxusDonts/DontsTool-Plugins`、GitHub 仓库链接或 `https://…/catalog.json` 地址，点击 **添加源**。
+5. 在 **已安装插件** 分段中，可随时启停插件、展开卡片即时编辑 `string` / `secret` / `boolean` / `select` 偏好设置、查看只读权限胶囊、点击 **在启动器中试用**、一键 **更新全部**，或点击 **卸载** 移除插件文件并立即停止其进程（已保存的插件偏好设置与钥匙串凭据会保留）。
 
 ## 仓库插件清单
 
-全部 7 个官方插件均以 Universal（`arm64` + `x86_64`）原生二进制打包发布，另附 1 个 Python 脚本示例插件供多语言开发参考：
+全部 7 个官方插件均以 Universal（`arm64` + `x86_64`）原生二进制打包发布，遵循 Fog Stack 视觉与交互规范并保持 `schemaVersion: 1` 向后兼容，另附 1 个 Python 脚本示例插件供多语言开发参考：
 
-| 插件 ID | 名称 | 触发关键词 | 功能简介 | 运行模式 | 声明权限 | 系统授权与运行说明 |
-| --- | --- | --- | --- | --- | --- | --- |
-| `com.donts.kill-process` | 结束进程 | `kill`、`kp`、`进程` | 按名称、PID、命令或 `:端口` 检索运行中的用户进程，支持优雅退出、`SIGKILL`、批量结束与原地刷新 | `daemon`（`fast`） | `clipboard.write`、`revealInFinder`、`prefill`、`toast`、`refresh` | 无需额外系统授权；仅列出并操作当前用户进程，自动排除宿主与自身 PID |
-| `com.donts.idea-projects` | IDEA 项目 | `idea` | 解析 IntelliJ IDEA 最近项目（带文件指纹缓存），支持手动目录、访达定位、复制路径与在终端打开 | `daemon`（`fast`） | `clipboard.write`、`revealInFinder`、`openTerminal`、`openApplication`、`prefill`、`toast` | 无需额外系统授权；读取 `~/Library/Application Support/JetBrains/` 中的历史记录 |
-| `com.donts.file-search` | 文件搜索 | `file` | 调用 Spotlight（`/usr/bin/mdfind`）在用户主目录内检索本地文件，结果归入原生文件分组，支持行内定位、复制路径与在终端打开 | `daemon`（`slow`） | `openFile`、`revealInFinder`、`clipboard.write`、`openTerminal`、`prefill`、`toast` | 依赖系统 Spotlight 索引；访问受保护目录时按需复用 macOS 文件访问或完全磁盘访问权限 |
-| `com.donts.chrome` | Google Chrome | `chrome`、`ch`、`tab`、`tabs`、`标签页`、`bm`、`书签` | 检索、切换与关闭已打开标签页，读取多 Profile 书签与历史记录，支持普通或无痕窗口打开 | `daemon`（`fast`） | `clipboard.write`、`openURL`、`prefill`、`toast`、`refresh` | 读取/控制标签页需在「系统设置 → 隐私与安全性 → 自动化」中允许 DontsTool 控制 Google Chrome；历史记录通过临时副本只读访问，不锁定浏览器数据库 |
-| `com.donts.terminal-finder` | 终端与访达 | `tf`、`ft`、`term`、`终端` | 在访达与 Ghostty / Warp / iTerm2 / 系统终端 / WezTerm / Kitty / Alacritty / OrcaTerm 之间双向跳转当前目录，支持 `tf ~/Desktop` 直接路径 | `daemon`（`fast`） | `clipboard.write`、`openFile`、`revealInFinder`、`openTerminal`、`openApplication`、`prefill`、`toast` | 读取访达、iTerm2 或系统「终端」路径需 macOS「自动化」权限；其余终端通过进程树工作目录自动识别，并读取宿主首选终端设置 |
-| `com.donts.quick-ai` | AI 快问 | `ai`、`ask`、`问` | 通过自由提问、附带剪贴板截图提问或 6 个预设场景（`code`/`fix`/`polish`/`cmd`/`sum`/`img`）调用宿主大模型，在原生流式窗口中即时问答 | `daemon`（`fast`） | `openAI`、`prefill` | 需要 DontsTool `0.4.0+`（看图问答需 `0.5.2+`），并在宿主 **设置 → 模型服务** 中配置大模型；插件本身不联网也不接触 API 密钥 |
-| `com.donts.ocr` | OCR 识图 | `ocr`、`识图` | 支持剪贴板截图、区域框选截屏与本地图片路径，唤起宿主 OCR 工作台执行 AI 视觉（纯文本 / Markdown / 翻译）与 Apple Vision 离线双引擎识字 | `daemon`（`fast`） | `openAI`、`prefill` | 需要 DontsTool `0.5.0+`，可在宿主 **设置 → 模型服务 → 场景绑定** 单独绑定视觉模型；插件本身不联网也不接触 API 密钥 |
-| `com.example.hello-sidecar` | Hello Sidecar 示例 | `hello` | 演示多语言 NDJSON JSON-RPC 2.0 协议、剪贴板写入与 `execute` 回调的最小示例 | `daemon`（`fast`，Python） | `clipboard.write`、`prefill`、`toast` | 无需额外系统授权；依赖本机 `python3`（在目录中标记为非官方示例，不随「安装全部推荐插件」自动安装） |
+| 插件 ID | 名称 | 分类 | 触发关键词 | 功能简介 | 运行模式 | 声明权限 | 系统授权与运行说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `com.donts.quick-ai` | AI 快问 | `ai` | `ai`、`ask`、`问` | 通过自由提问、附带剪贴板截图提问或 6 个预设场景（`code`/`fix`/`polish`/`cmd`/`sum`/`img`）调用宿主大模型，有提问主项归入 `instant`，支持自定义系统提示词与回车发送开关 | `daemon`（`fast`） | `openAI`、`prefill` | 需要 DontsTool `0.4.0+`（看图问答需 `0.5.2+`），并在宿主 **设置 → AI 与翻译** 中配置大模型；插件本身不联网也不接触 API 密钥 |
+| `com.donts.ocr` | OCR 识图 | `ai` | `ocr`、`识图` | 支持剪贴板截图、区域框选截屏与本地图片路径（`instant`），唤起宿主 OCR 工作台执行 AI 视觉（纯文本 / Markdown / 翻译）与 Apple Vision 离线双引擎识字，支持默认引擎/模式/自动复制配置 | `daemon`（`fast`） | `openAI`、`prefill` | 需要 DontsTool `0.5.0+`，可在宿主 **设置 → AI 与翻译** 绑定视觉模型；离线 Apple Vision 无需配置即可使用 |
+| `com.donts.chrome` | Google Chrome | `productivity` | `chrome`、`ch`、`tab`、`tabs`、`标签页`、`bm`、`书签` | 检索、切换与原地关闭（`⌘↵`）已打开标签页，区分「当前」与「标签页」徽章，读取多 Profile 书签与历史记录，支持 `⌘⇧C` 复制网址与无痕打开 | `daemon`（`fast`） | `clipboard.write`、`prefill`、`toast`、`refresh` | 读取/控制标签页需在「系统设置 → 隐私与安全性 → 自动化」中允许 DontsTool 控制 Google Chrome；历史记录通过临时副本只读访问，不锁定浏览器数据库 |
+| `com.donts.file-search` | 文件搜索 | `system` | `file` | 调用 Spotlight（`/usr/bin/mdfind`）在主目录或自定义范围目录内检索本地文件，提供声明式空参数引导与排除目录/最大结果数配置，支持行内定位、复制路径与在终端打开 | `daemon`（`slow`） | `openFile`、`revealInFinder`、`clipboard.write`、`openTerminal`、`prefill`、`toast` | 依赖系统 Spotlight 索引；访问受保护目录时按需复用 macOS 文件访问或完全磁盘访问权限 |
+| `com.donts.terminal-finder` | 终端与访达 | `developer` | `tf`、`ft`、`term`、`终端` | 在访达与 Ghostty / Warp / iTerm2 / 系统终端 / WezTerm / Kitty / Alacritty / OrcaTerm 之间双向跳转当前目录，前台上下文与目录路径主项归入 `instant`，双向统一 `⌘↵` / `⌘⇧C` 复制路径 | `daemon`（`fast`） | `clipboard.write`、`prefill`、`toast` | 读取访达、iTerm2 或系统「终端」路径需 macOS「自动化」权限；其余终端通过进程树工作目录自动识别，并读取宿主首选终端设置 |
+| `com.donts.kill-process` | 结束进程 | `system` | `kill`、`kp`、`进程` | 按名称、PID、命令或 `:端口` 检索运行中的用户进程（`:端口` 与精确 PID 命中归入 `instant`），支持优雅退出、`SIGKILL`、批量结束与连续原地刷新 | `daemon`（`fast`） | `clipboard.write`、`revealInFinder`、`prefill`、`toast`、`refresh` | 无需额外系统授权；仅列出并操作当前用户进程，自动排除宿主与自身 PID |
+| `com.donts.idea-projects` | IDEA 项目 | `developer` | `idea` | 解析 IntelliJ IDEA 最近项目（带文件指纹缓存），支持自定义 IDE 路径、`~` 缩写路径与紧凑版本徽章、访达定位、`⌘⇧C` 复制路径与在终端打开 | `daemon`（`fast`） | `clipboard.write`、`revealInFinder`、`openTerminal`、`prefill`、`toast` | 无需额外系统授权；读取 `~/Library/Application Support/JetBrains/` 中的历史记录 |
+| `com.example.hello-sidecar` | Hello Sidecar 示例 | `example` | `hello` | 演示多语言 NDJSON JSON-RPC 2.0 协议、`group: "instant"`、`string`/`select`/`boolean` 偏好设置、空参数引导与 `refreshesResults` / `refresh` 原地刷新回调 | `daemon`（`fast`，Python） | `clipboard.write`、`prefill`、`toast`、`refresh` | 无需额外系统授权；依赖本机 `python3`（在目录中标记为非官方示例，不随「一键安装全部推荐」自动安装） |
 
 ## 仓库结构
 

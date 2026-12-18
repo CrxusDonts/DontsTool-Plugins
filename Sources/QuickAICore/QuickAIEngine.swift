@@ -10,6 +10,7 @@ public struct QuickAIEngine: PluginEngine {
         let query = params.query.trimmingCharacters(in: .whitespacesAndNewlines)
         let activeKeyword = nonEmpty(params.keyword)?.lowercased() ?? "ai"
         let defaultSystemPrompt = nonEmpty(params.preferences["defaultSystemPrompt"])
+        let autoSendByDefault = normalizedAutoSend(params.preferences["autoSendByDefault"])
         let status = HostAIStatus(hostContext: params.hostContext)
 
         if query.isEmpty {
@@ -29,7 +30,8 @@ public struct QuickAIEngine: PluginEngine {
                     fullQuery: query,
                     keyword: activeKeyword,
                     status: status,
-                    defaultSystemPrompt: defaultSystemPrompt
+                    defaultSystemPrompt: defaultSystemPrompt,
+                    autoSendByDefault: autoSendByDefault
                 )
             )
         }
@@ -38,7 +40,8 @@ public struct QuickAIEngine: PluginEngine {
             items: freeFormQueryItems(
                 query: query,
                 status: status,
-                defaultSystemPrompt: defaultSystemPrompt
+                defaultSystemPrompt: defaultSystemPrompt,
+                autoSendByDefault: autoSendByDefault
             )
         )
     }
@@ -63,7 +66,8 @@ public struct QuickAIEngine: PluginEngine {
             subtitle: status.statusSubtitle,
             score: 3000,
             canonicalKey: "quick-ai:new-chat",
-            icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: "blue"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: PluginTint.mist),
             badge: status.primaryBadge,
             actions: [
                 PluginActionDTO(
@@ -109,7 +113,8 @@ public struct QuickAIEngine: PluginEngine {
         fullQuery: String,
         keyword: String,
         status: HostAIStatus,
-        defaultSystemPrompt: String?
+        defaultSystemPrompt: String?,
+        autoSendByDefault: Bool
     ) -> [PluginSearchItemDTO] {
         let preset = matched.preset
         let mergedPrompt = mergedSystemPrompt(
@@ -127,8 +132,9 @@ public struct QuickAIEngine: PluginEngine {
                     : status.statusSubtitle,
                 score: 3200,
                 canonicalKey: "quick-ai:preset:\(preset.id)",
-                icon: PluginIconDTO(kind: "symbol", value: preset.symbol, tint: preset.tint),
-                badge: PluginBadgeDTO(text: preset.badgeText, tint: preset.tint),
+                group: PluginResultGroup.tool,
+                icon: PluginIconDTO(kind: "symbol", value: preset.symbol, tint: PluginTint.gray),
+                badge: PluginBadgeDTO(text: preset.badgeText, tint: PluginTint.gray),
                 actions: [
                     PluginActionDTO(
                         id: "quick-ai.preset.\(preset.id).open",
@@ -151,91 +157,94 @@ public struct QuickAIEngine: PluginEngine {
                         presentation: "keepPanelOpen",
                         callback: false,
                         effect: PluginActionEffectDTO(
-                            kind: "prefill",
+                            kind: PluginActionEffectKind.prefill,
                             value: "\(keyword) \(preset.primaryTrigger) "
-                        )
+                        ),
+                        refreshesResults: false
                     )
                 ]
             ))
         } else {
             let body = matched.remainder
+            let sendAction = PluginActionDTO(
+                id: "quick-ai.preset.\(preset.id).send",
+                title: "立即发送（\(preset.windowTitle)）",
+                symbol: "paperplane.fill",
+                presentation: "openWindow",
+                callback: false,
+                effect: makeOpenAIEffect(
+                    prompt: body,
+                    windowTitle: preset.windowTitle,
+                    systemPrompt: mergedPrompt,
+                    autoSend: true,
+                    attachClipboardImage: preset.attachClipboardImage
+                )
+            )
+            let draftAction = PluginActionDTO(
+                id: "quick-ai.preset.\(preset.id).draft",
+                title: "打开窗口并预填（暂不发送）",
+                symbol: "square.and.pencil",
+                presentation: "openWindow",
+                callback: false,
+                effect: makeOpenAIEffect(
+                    prompt: body,
+                    windowTitle: preset.windowTitle,
+                    systemPrompt: mergedPrompt,
+                    autoSend: false,
+                    attachClipboardImage: preset.attachClipboardImage
+                )
+            )
+
             items.append(PluginSearchItemDTO(
                 title: "\(preset.windowTitle)：\(abbreviated(body))",
                 subtitle: status.statusSubtitle,
                 score: 3400,
                 canonicalKey: "quick-ai:preset:\(preset.id):ask",
-                icon: PluginIconDTO(kind: "symbol", value: preset.symbol, tint: preset.tint),
+                group: PluginResultGroup.instant,
+                icon: PluginIconDTO(kind: "symbol", value: preset.symbol, tint: PluginTint.gray),
                 badge: status.isConfigured
-                    ? PluginBadgeDTO(text: preset.windowTitle, tint: preset.tint)
+                    ? PluginBadgeDTO(text: preset.badgeText, tint: PluginTint.gray)
                     : status.primaryBadge,
-                actions: [
-                    PluginActionDTO(
-                        id: "quick-ai.preset.\(preset.id).send",
-                        title: "立即发送（\(preset.windowTitle)）",
-                        symbol: "paperplane.fill",
-                        presentation: "openWindow",
-                        callback: false,
-                        effect: makeOpenAIEffect(
-                            prompt: body,
-                            windowTitle: preset.windowTitle,
-                            systemPrompt: mergedPrompt,
-                            autoSend: true,
-                            attachClipboardImage: preset.attachClipboardImage
-                        )
-                    ),
-                    PluginActionDTO(
-                        id: "quick-ai.preset.\(preset.id).draft",
-                        title: "打开窗口并预填（暂不发送）",
-                        symbol: "square.and.pencil",
-                        presentation: "openWindow",
-                        callback: false,
-                        effect: makeOpenAIEffect(
-                            prompt: body,
-                            windowTitle: preset.windowTitle,
-                            systemPrompt: mergedPrompt,
-                            autoSend: false,
-                            attachClipboardImage: preset.attachClipboardImage
-                        )
-                    )
-                ]
+                actions: autoSendByDefault ? [sendAction, draftAction] : [draftAction, sendAction]
             ))
         }
+
+        let directSend = PluginActionDTO(
+            id: "quick-ai.direct.send",
+            title: "直接问 AI",
+            symbol: "paperplane.fill",
+            presentation: "openWindow",
+            callback: false,
+            effect: makeOpenAIEffect(
+                prompt: fullQuery,
+                windowTitle: "AI 快问",
+                systemPrompt: defaultSystemPrompt,
+                autoSend: true
+            )
+        )
+        let directDraft = PluginActionDTO(
+            id: "quick-ai.direct.draft",
+            title: "打开窗口并预填（暂不发送）",
+            symbol: "square.and.pencil",
+            presentation: "openWindow",
+            callback: false,
+            effect: makeOpenAIEffect(
+                prompt: fullQuery,
+                windowTitle: "AI 快问",
+                systemPrompt: defaultSystemPrompt,
+                autoSend: false
+            )
+        )
 
         items.append(PluginSearchItemDTO(
             title: "直接问 AI：\(abbreviated(fullQuery))",
             subtitle: status.statusSubtitle,
             score: 2600,
             canonicalKey: "quick-ai:direct-fallback",
-            icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: "blue"),
-            badge: PluginBadgeDTO(text: "通用", tint: "gray"),
-            actions: [
-                PluginActionDTO(
-                    id: "quick-ai.direct.send",
-                    title: "直接问 AI",
-                    symbol: "paperplane.fill",
-                    presentation: "openWindow",
-                    callback: false,
-                    effect: makeOpenAIEffect(
-                        prompt: fullQuery,
-                        windowTitle: "AI 快问",
-                        systemPrompt: defaultSystemPrompt,
-                        autoSend: true
-                    )
-                ),
-                PluginActionDTO(
-                    id: "quick-ai.direct.draft",
-                    title: "打开窗口并预填（暂不发送）",
-                    symbol: "square.and.pencil",
-                    presentation: "openWindow",
-                    callback: false,
-                    effect: makeOpenAIEffect(
-                        prompt: fullQuery,
-                        windowTitle: "AI 快问",
-                        systemPrompt: defaultSystemPrompt,
-                        autoSend: false
-                    )
-                )
-            ]
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: PluginTint.mist),
+            badge: PluginBadgeDTO(text: "通用", tint: PluginTint.gray),
+            actions: autoSendByDefault ? [directSend, directDraft] : [directDraft, directSend]
         ))
 
         return items
@@ -244,65 +253,95 @@ public struct QuickAIEngine: PluginEngine {
     private func freeFormQueryItems(
         query: String,
         status: HostAIStatus,
-        defaultSystemPrompt: String?
+        defaultSystemPrompt: String?,
+        autoSendByDefault: Bool
     ) -> [PluginSearchItemDTO] {
         var items: [PluginSearchItemDTO] = []
+
+        let sendAction = PluginActionDTO(
+            id: "quick-ai.ask.send",
+            title: "发送给 AI",
+            symbol: "paperplane.fill",
+            presentation: "openWindow",
+            callback: false,
+            effect: makeOpenAIEffect(
+                prompt: query,
+                windowTitle: "AI 快问",
+                systemPrompt: defaultSystemPrompt,
+                autoSend: true
+            )
+        )
+        let draftAction = PluginActionDTO(
+            id: "quick-ai.ask.draft",
+            title: "打开窗口并预填（暂不发送）",
+            symbol: "square.and.pencil",
+            presentation: "openWindow",
+            callback: false,
+            effect: makeOpenAIEffect(
+                prompt: query,
+                windowTitle: "AI 快问",
+                systemPrompt: defaultSystemPrompt,
+                autoSend: false
+            )
+        )
+        let imageAction = PluginActionDTO(
+            id: "quick-ai.ask.image",
+            title: "附带剪贴板截图立即发送",
+            symbol: "photo.badge.plus",
+            presentation: "openWindow",
+            callback: false,
+            effect: makeOpenAIEffect(
+                prompt: query,
+                windowTitle: "看图问答",
+                systemPrompt: defaultSystemPrompt,
+                autoSend: true,
+                attachClipboardImage: true
+            )
+        )
 
         items.append(PluginSearchItemDTO(
             title: "问 AI：\(abbreviated(query))",
             subtitle: status.statusSubtitle,
             score: 3400,
             canonicalKey: "quick-ai:ask",
-            icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: "blue"),
+            group: PluginResultGroup.instant,
+            icon: PluginIconDTO(kind: "symbol", value: "sparkles", tint: PluginTint.mist),
             badge: status.primaryBadge,
-            actions: [
-                PluginActionDTO(
-                    id: "quick-ai.ask.send",
-                    title: "发送给 AI",
-                    symbol: "paperplane.fill",
-                    presentation: "openWindow",
-                    callback: false,
-                    effect: makeOpenAIEffect(
-                        prompt: query,
-                        windowTitle: "AI 快问",
-                        systemPrompt: defaultSystemPrompt,
-                        autoSend: true
-                    )
-                ),
-                PluginActionDTO(
-                    id: "quick-ai.ask.draft",
-                    title: "打开窗口并预填（暂不发送）",
-                    symbol: "square.and.pencil",
-                    presentation: "openWindow",
-                    callback: false,
-                    effect: makeOpenAIEffect(
-                        prompt: query,
-                        windowTitle: "AI 快问",
-                        systemPrompt: defaultSystemPrompt,
-                        autoSend: false
-                    )
-                ),
-                PluginActionDTO(
-                    id: "quick-ai.ask.image",
-                    title: "附带剪贴板截图立即发送",
-                    symbol: "photo.badge.plus",
-                    presentation: "openWindow",
-                    callback: false,
-                    effect: makeOpenAIEffect(
-                        prompt: query,
-                        windowTitle: "看图问答",
-                        systemPrompt: defaultSystemPrompt,
-                        autoSend: true,
-                        attachClipboardImage: true
-                    )
-                )
-            ]
+            actions: autoSendByDefault
+                ? [sendAction, draftAction, imageAction]
+                : [draftAction, sendAction, imageAction]
         ))
 
         for (index, preset) in QuickAIPresets.quickShortcuts.enumerated() {
             let mergedPrompt = mergedSystemPrompt(
                 presetPrompt: preset.systemPrompt,
                 defaultSystemPrompt: defaultSystemPrompt
+            )
+            let shortcutSend = PluginActionDTO(
+                id: "quick-ai.shortcut.\(preset.id).send",
+                title: "\(preset.quickActionTitlePrefix)并立即发送",
+                symbol: preset.symbol,
+                presentation: "openWindow",
+                callback: false,
+                effect: makeOpenAIEffect(
+                    prompt: query,
+                    windowTitle: preset.windowTitle,
+                    systemPrompt: mergedPrompt,
+                    autoSend: true
+                )
+            )
+            let shortcutDraft = PluginActionDTO(
+                id: "quick-ai.shortcut.\(preset.id).draft",
+                title: "打开窗口并预填（暂不发送）",
+                symbol: "square.and.pencil",
+                presentation: "openWindow",
+                callback: false,
+                effect: makeOpenAIEffect(
+                    prompt: query,
+                    windowTitle: preset.windowTitle,
+                    systemPrompt: mergedPrompt,
+                    autoSend: false
+                )
             )
             items.append(PluginSearchItemDTO(
                 title: "\(preset.quickActionTitlePrefix)：\(abbreviated(query))",
@@ -311,36 +350,10 @@ public struct QuickAIEngine: PluginEngine {
                     : status.statusSubtitle,
                 score: 2800 - Double(index * 10),
                 canonicalKey: "quick-ai:shortcut:\(preset.id)",
-                icon: PluginIconDTO(kind: "symbol", value: preset.symbol, tint: preset.tint),
-                badge: PluginBadgeDTO(text: preset.windowTitle, tint: preset.tint),
-                actions: [
-                    PluginActionDTO(
-                        id: "quick-ai.shortcut.\(preset.id).send",
-                        title: "\(preset.quickActionTitlePrefix)并立即发送",
-                        symbol: preset.symbol,
-                        presentation: "openWindow",
-                        callback: false,
-                        effect: makeOpenAIEffect(
-                            prompt: query,
-                            windowTitle: preset.windowTitle,
-                            systemPrompt: mergedPrompt,
-                            autoSend: true
-                        )
-                    ),
-                    PluginActionDTO(
-                        id: "quick-ai.shortcut.\(preset.id).draft",
-                        title: "打开窗口并预填（暂不发送）",
-                        symbol: "square.and.pencil",
-                        presentation: "openWindow",
-                        callback: false,
-                        effect: makeOpenAIEffect(
-                            prompt: query,
-                            windowTitle: preset.windowTitle,
-                            systemPrompt: mergedPrompt,
-                            autoSend: false
-                        )
-                    )
-                ]
+                group: PluginResultGroup.tool,
+                icon: PluginIconDTO(kind: "symbol", value: preset.symbol, tint: PluginTint.gray),
+                badge: PluginBadgeDTO(text: preset.badgeText, tint: PluginTint.gray),
+                actions: autoSendByDefault ? [shortcutSend, shortcutDraft] : [shortcutDraft, shortcutSend]
             ))
         }
 
@@ -367,8 +380,9 @@ public struct QuickAIEngine: PluginEngine {
             subtitle: subtitle,
             score: score,
             canonicalKey: "quick-ai:preset:\(preset.id)",
-            icon: PluginIconDTO(kind: "symbol", value: preset.symbol, tint: preset.tint),
-            badge: PluginBadgeDTO(text: preset.badgeText, tint: preset.tint),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: preset.symbol, tint: PluginTint.gray),
+            badge: PluginBadgeDTO(text: preset.badgeText, tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
                     id: "quick-ai.preset.\(preset.id).open",
@@ -391,9 +405,10 @@ public struct QuickAIEngine: PluginEngine {
                     presentation: "keepPanelOpen",
                     callback: false,
                     effect: PluginActionEffectDTO(
-                        kind: "prefill",
+                        kind: PluginActionEffectKind.prefill,
                         value: "\(keyword) \(preset.primaryTrigger) "
-                    )
+                    ),
+                    refreshesResults: false
                 )
             ]
         )
@@ -417,7 +432,7 @@ public struct QuickAIEngine: PluginEngine {
             options["attachClipboardImage"] = "true"
         }
         return PluginActionEffectDTO(
-            kind: "openAI",
+            kind: PluginActionEffectKind.openAI,
             value: prompt,
             options: options,
             recordUsageKey: Self.entryCanonicalKey
@@ -453,6 +468,11 @@ public struct QuickAIEngine: PluginEngine {
             return nil
         }
         return trimmed
+    }
+
+    private func normalizedAutoSend(_ raw: String?) -> Bool {
+        let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return !(value == "false" || value == "0")
     }
 }
 
@@ -499,13 +519,13 @@ private struct HostAIStatus: Sendable {
 
     var primaryBadge: PluginBadgeDTO? {
         guard isConfigured else {
-            return PluginBadgeDTO(text: "未配置", tint: "amber")
+            return PluginBadgeDTO(text: "未配置", tint: PluginTint.oat)
         }
         if let modelName {
-            return PluginBadgeDTO(text: modelName, tint: "blue")
+            return PluginBadgeDTO(text: modelName, tint: PluginTint.mist)
         }
         if let formatDisplayName {
-            return PluginBadgeDTO(text: formatDisplayName, tint: "blue")
+            return PluginBadgeDTO(text: formatDisplayName, tint: PluginTint.mist)
         }
         return nil
     }

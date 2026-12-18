@@ -298,7 +298,7 @@ public actor ChromeEngine: PluginEngine {
         if let appPath = service.applicationPath {
             return PluginIconDTO(kind: "application", value: appPath)
         }
-        return PluginIconDTO(kind: "symbol", value: "globe", tint: "blue")
+        return PluginIconDTO(kind: "symbol", value: "globe", tint: PluginTint.mist)
     }
 
     private func makeTabItem(_ tab: ChromeTab, score: Double) -> PluginSearchItemDTO {
@@ -324,7 +324,8 @@ public actor ChromeEngine: PluginEngine {
                     "windowIndex": String(tab.windowIndex),
                     "tabIndex": String(tab.tabIndex),
                     "title": tab.title
-                ]
+                ],
+                refreshesResults: true
             )
         ]
         actions.append(contentsOf: copyActions(title: tab.title, url: tab.url))
@@ -334,8 +335,11 @@ public actor ChromeEngine: PluginEngine {
             subtitle: tab.url,
             score: score,
             canonicalKey: "chrome:tab:\(tab.windowIndex):\(tab.tabIndex):\(normalizedURLKey(tab.url))",
+            group: PluginResultGroup.tool,
             icon: chromeIcon,
-            badge: PluginBadgeDTO(text: tab.isActive ? "当前标签" : "标签页", tint: "blue"),
+            badge: tab.isActive
+                ? PluginBadgeDTO(text: "当前", tint: PluginTint.sage)
+                : PluginBadgeDTO(text: "标签页", tint: PluginTint.mist),
             actions: actions
         )
     }
@@ -347,8 +351,9 @@ public actor ChromeEngine: PluginEngine {
             subtitle: subtitle,
             score: score,
             canonicalKey: "chrome:bookmark:\(bookmark.id)",
+            group: PluginResultGroup.tool,
             icon: chromeIcon,
-            badge: PluginBadgeDTO(text: "书签", tint: "amber"),
+            badge: PluginBadgeDTO(text: "书签", tint: PluginTint.oat),
             actions: urlActions(title: bookmark.title, urlString: bookmark.url)
         )
     }
@@ -359,8 +364,9 @@ public actor ChromeEngine: PluginEngine {
             subtitle: entry.url,
             score: score,
             canonicalKey: "chrome:history:\(normalizedURLKey(entry.url))",
+            group: PluginResultGroup.tool,
             icon: chromeIcon,
-            badge: PluginBadgeDTO(text: "历史", tint: "gray"),
+            badge: PluginBadgeDTO(text: "历史", tint: PluginTint.gray),
             actions: urlActions(title: entry.title, urlString: entry.url)
         )
     }
@@ -489,6 +495,7 @@ public actor ChromeEngine: PluginEngine {
             subtitle: subtitle,
             score: 1000,
             canonicalKey: "chrome:hint",
+            group: PluginResultGroup.tool,
             icon: chromeIcon,
             actions: [
                 PluginActionDTO(
@@ -496,7 +503,8 @@ public actor ChromeEngine: PluginEngine {
                     title: "提示",
                     symbol: "info.circle",
                     presentation: "keepPanelOpen",
-                    effect: PluginActionEffectDTO(kind: "toast", value: subtitle)
+                    effect: PluginActionEffectDTO(kind: "toast", value: subtitle),
+                    refreshesResults: false
                 )
             ]
         )

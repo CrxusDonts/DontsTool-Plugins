@@ -148,12 +148,14 @@ public struct TerminalFinderEngine: PluginEngine {
             }
         }
 
-        if params.actionId == "tf.copyFinderPath" || params.actionId == "tf.copyFinderPath.primary" {
+        if params.actionId == "tf.finder.copyPath"
+            || params.actionId == "tf.copyFinderPath"
+            || params.actionId == "tf.copyFinderPath.primary" {
             do {
                 let dir = try await service.currentFinderDirectory()
                 return PluginExecuteResultDTO(
                     effect: PluginActionEffectDTO(kind: "copy", value: dir.path),
-                    toast: "已复制访达路径：\(dir.path)",
+                    toast: "已复制访达路径：\(PathDisplay.abbreviated(dir.path))",
                     recordUsageKey: Self.entryCanonicalKey
                 )
             } catch {
@@ -161,14 +163,16 @@ public struct TerminalFinderEngine: PluginEngine {
             }
         }
 
-        if params.actionId == "tf.copyTerminalPath" || params.actionId == "tf.copyTerminalPath.primary" {
+        if params.actionId == "tf.terminal.copyPath"
+            || params.actionId == "tf.copyTerminalPath"
+            || params.actionId == "tf.copyTerminalPath.primary" {
             let preferred = nonEmpty(params.payload["preferredBundleID"])
                 ?? nonEmpty(params.hostContext?["preferredTerminalBundleID"])
             do {
                 let dir = try await service.currentTerminalDirectory(preferredBundleID: preferred)
                 return PluginExecuteResultDTO(
                     effect: PluginActionEffectDTO(kind: "copy", value: dir.path),
-                    toast: "已复制终端路径：\(dir.path)",
+                    toast: "已复制终端路径：\(PathDisplay.abbreviated(dir.path))",
                     recordUsageKey: Self.entryCanonicalKey
                 )
             } catch {
@@ -226,7 +230,7 @@ public struct TerminalFinderEngine: PluginEngine {
     ) -> PluginSearchItemDTO {
         let targetName = primaryTerminal?.displayName ?? "终端"
         let icon: PluginIconDTO = primaryTerminal?.appPath.map { PluginIconDTO(kind: "application", value: $0) }
-            ?? PluginIconDTO(kind: "symbol", value: "terminal", tint: "teal")
+            ?? PluginIconDTO(kind: "symbol", value: "terminal", tint: PluginTint.sageTeal)
 
         var actions: [PluginActionDTO] = []
         if let primaryTerminal {
@@ -244,9 +248,18 @@ public struct TerminalFinderEngine: PluginEngine {
                 title: "打开终端",
                 symbol: "terminal",
                 presentation: "keepPanelOpen",
-                callback: true
+                callback: true,
+                refreshesResults: false
             ))
         }
+
+        actions.append(PluginActionDTO(
+            id: "tf.finder.copyPath",
+            title: "复制当前访达路径",
+            symbol: "doc.on.doc",
+            presentation: "dismissThenRun",
+            callback: true
+        ))
 
         for other in installed where other.bundleID != primaryTerminal?.bundleID {
             actions.append(PluginActionDTO(
@@ -259,14 +272,6 @@ public struct TerminalFinderEngine: PluginEngine {
             ))
         }
 
-        actions.append(PluginActionDTO(
-            id: "tf.copyFinderPath",
-            title: "复制当前访达路径",
-            symbol: "doc.on.doc",
-            presentation: "dismissThenRun",
-            callback: true
-        ))
-
         return PluginSearchItemDTO(
             title: "在 \(targetName) 中打开当前访达目录",
             subtitle: installed.count > 1
@@ -274,10 +279,11 @@ public struct TerminalFinderEngine: PluginEngine {
                 : "访达 → \(targetName)（选中文件夹或当前窗口目录）",
             score: score,
             canonicalKey: "terminal-finder:finder-to-\(primaryTerminal?.bundleID ?? "default")",
+            group: isContextualPrimary ? PluginResultGroup.instant : PluginResultGroup.tool,
             icon: icon,
             badge: isContextualPrimary
-                ? PluginBadgeDTO(text: "当前访达", tint: "blue")
-                : PluginBadgeDTO(text: "访达→终端", tint: "teal"),
+                ? PluginBadgeDTO(text: "当前访达", tint: PluginTint.sage)
+                : PluginBadgeDTO(text: "访达→终端", tint: PluginTint.gray),
             actions: actions
         )
     }
@@ -304,7 +310,7 @@ public struct TerminalFinderEngine: PluginEngine {
                 payload: payload
             ),
             PluginActionDTO(
-                id: "tf.copyTerminalPath",
+                id: "tf.terminal.copyPath",
                 title: "复制\(label)当前路径",
                 symbol: "doc.on.doc",
                 presentation: "dismissThenRun",
@@ -318,10 +324,11 @@ public struct TerminalFinderEngine: PluginEngine {
             subtitle: "\(label) → 访达（自动识别活跃 Shell 工作目录）",
             score: score,
             canonicalKey: "terminal-finder:terminal-to-finder",
-            icon: PluginIconDTO(kind: "symbol", value: "folder", tint: "blue"),
+            group: isContextualPrimary ? PluginResultGroup.instant : PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "folder", tint: PluginTint.mist),
             badge: isContextualPrimary
-                ? PluginBadgeDTO(text: "当前终端", tint: "teal")
-                : PluginBadgeDTO(text: "终端→访达", tint: "blue"),
+                ? PluginBadgeDTO(text: "当前终端", tint: PluginTint.sage)
+                : PluginBadgeDTO(text: "终端→访达", tint: PluginTint.gray),
             actions: actions
         )
     }
@@ -332,10 +339,11 @@ public struct TerminalFinderEngine: PluginEngine {
             subtitle: "读取访达当前窗口或所选目录路径并复制到剪贴板",
             score: score,
             canonicalKey: "terminal-finder:copy-finder-path",
-            icon: PluginIconDTO(kind: "symbol", value: "doc.on.doc", tint: "gray"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "doc.on.doc", tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
-                    id: "tf.copyFinderPath.primary",
+                    id: "tf.finder.copyPath",
                     title: "复制路径",
                     symbol: "doc.on.doc",
                     presentation: "dismissThenRun",
@@ -361,10 +369,11 @@ public struct TerminalFinderEngine: PluginEngine {
             subtitle: "读取\(label)活跃 Shell 工作目录并复制到剪贴板",
             score: score,
             canonicalKey: "terminal-finder:copy-terminal-path",
-            icon: PluginIconDTO(kind: "symbol", value: "doc.on.doc", tint: "gray"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "doc.on.doc", tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
-                    id: "tf.copyTerminalPath.primary",
+                    id: "tf.terminal.copyPath",
                     title: "复制路径",
                     symbol: "doc.on.doc",
                     presentation: "dismissThenRun",
@@ -381,8 +390,9 @@ public struct TerminalFinderEngine: PluginEngine {
         installed: [TerminalAppDescriptor]
     ) -> PluginSearchItemDTO {
         let targetName = primaryTerminal?.displayName ?? "终端"
+        let displayPath = PathDisplay.abbreviated(directory.path)
         let icon: PluginIconDTO = primaryTerminal?.appPath.map { PluginIconDTO(kind: "application", value: $0) }
-            ?? PluginIconDTO(kind: "symbol", value: "terminal", tint: "teal")
+            ?? PluginIconDTO(kind: "symbol", value: "terminal", tint: PluginTint.sageTeal)
 
         var actions: [PluginActionDTO] = []
         if let primaryTerminal {
@@ -398,6 +408,26 @@ public struct TerminalFinderEngine: PluginEngine {
                 ]
             ))
         }
+        actions.append(PluginActionDTO(
+            id: "tf.openPath.copyPath",
+            title: "复制路径",
+            symbol: "doc.on.doc",
+            presentation: "dismissThenRun",
+            effect: PluginActionEffectDTO(
+                kind: PluginActionEffectKind.copy,
+                value: directory.path,
+                toast: "已复制路径：\(displayPath)",
+                recordUsageKey: Self.entryCanonicalKey
+            )
+        ))
+        actions.append(PluginActionDTO(
+            id: "tf.openPath.finder",
+            title: "在访达中打开",
+            symbol: "folder",
+            presentation: "openWindow",
+            callback: true,
+            payload: ["directory": directory.path]
+        ))
         for other in installed where other.bundleID != primaryTerminal?.bundleID {
             actions.append(PluginActionDTO(
                 id: "tf.openPath.\(other.bundleID)",
@@ -411,34 +441,15 @@ public struct TerminalFinderEngine: PluginEngine {
                 ]
             ))
         }
-        actions.append(PluginActionDTO(
-            id: "tf.openPath.finder",
-            title: "在访达中打开",
-            symbol: "folder",
-            presentation: "openWindow",
-            callback: true,
-            payload: ["directory": directory.path]
-        ))
-        actions.append(PluginActionDTO(
-            id: "tf.openPath.copy",
-            title: "复制路径",
-            symbol: "doc.on.doc",
-            presentation: "dismissThenRun",
-            effect: PluginActionEffectDTO(
-                kind: "copy",
-                value: directory.path,
-                toast: "已复制路径：\(directory.path)",
-                recordUsageKey: Self.entryCanonicalKey
-            )
-        ))
 
         return PluginSearchItemDTO(
             title: "在 \(targetName) 中打开 \(directory.lastPathComponent)",
-            subtitle: directory.path,
+            subtitle: displayPath,
             score: 3300,
             canonicalKey: "terminal-finder:path:\(directory.path)",
+            group: PluginResultGroup.instant,
             icon: icon,
-            badge: PluginBadgeDTO(text: "目录", tint: "teal"),
+            badge: PluginBadgeDTO(text: "目录", tint: PluginTint.mist),
             actions: actions
         )
     }
@@ -449,14 +460,16 @@ public struct TerminalFinderEngine: PluginEngine {
             subtitle: subtitle,
             score: 1000,
             canonicalKey: "terminal-finder:hint",
-            icon: PluginIconDTO(kind: "symbol", value: "terminal", tint: "gray"),
+            group: PluginResultGroup.tool,
+            icon: PluginIconDTO(kind: "symbol", value: "terminal", tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
                     id: "tf.hint",
                     title: "提示",
                     symbol: "info.circle",
                     presentation: "keepPanelOpen",
-                    effect: PluginActionEffectDTO(kind: "toast", value: subtitle)
+                    effect: PluginActionEffectDTO(kind: "toast", value: subtitle),
+                    refreshesResults: false
                 )
             ]
         )

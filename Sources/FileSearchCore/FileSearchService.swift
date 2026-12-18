@@ -31,7 +31,7 @@ public enum FileSearchError: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .unavailable:
-            "文件搜索不可用"
+            "Spotlight 检索不可用，请确认系统聚焦索引已开启或按需授予完全磁盘访问权限"
         }
     }
 }
@@ -48,11 +48,23 @@ public struct FileSearchService: Sendable {
         self.searchRoot = searchRoot
     }
 
-    public func search(query: String, timeout: Duration = .milliseconds(1800)) async throws -> FileSearchResult {
+    public func search(
+        query: String,
+        timeout: Duration = .milliseconds(1800),
+        searchRoots: [URL]? = nil,
+        excludedFolderNames: Set<String> = [],
+        maxResults: Int = 12
+    ) async throws -> FileSearchResult {
         try Task.checkCancellation()
+        let effectiveRoots = (searchRoots?.isEmpty == false) ? searchRoots! : [searchRoot]
+        var arguments = ["-name", query]
+        for root in effectiveRoots {
+            arguments.append(contentsOf: ["-onlyin", root.path])
+        }
+
         let result = try await runner.run(
             executable: "/usr/bin/mdfind",
-            arguments: ["-name", query, "-onlyin", searchRoot.path],
+            arguments: arguments,
             timeout: timeout,
             captureStderr: false
         )
@@ -63,6 +75,8 @@ public struct FileSearchService: Sendable {
         }
 
         let excludedPrefixes = ["/System/", "/Library/", "/private/", "/Users/Shared/"]
+        let normalizedExcludedFolders = Set(excludedFolderNames.map { $0.lowercased() })
+        let limit = min(max(maxResults, 1), 50)
         var seen: Set<String> = []
         var hits: [FileSearchHit] = []
 
@@ -73,7 +87,12 @@ public struct FileSearchService: Sendable {
                   !path.hasSuffix(".app"),
                   !path.contains(".app/") else { continue }
             let url = URL(fileURLWithPath: path).standardizedFileURL
-            guard url.pathComponents.dropFirst().allSatisfy({ !$0.hasPrefix(".") }) else { continue }
+            let components = url.pathComponents.dropFirst()
+            guard components.allSatisfy({ !$0.hasPrefix(".") }) else { continue }
+            if !normalizedExcludedFolders.isEmpty,
+               components.contains(where: { normalizedExcludedFolders.contains($0.lowercased()) }) {
+                continue
+            }
             guard seen.insert(url.path).inserted else { continue }
 
             guard let score = FuzzyMatcher.score(query: query, candidate: url.lastPathComponent) else {
@@ -88,7 +107,7 @@ public struct FileSearchService: Sendable {
                 if $0.score != $1.score { return $0.score > $1.score }
                 return $0.url.lastPathComponent.localizedStandardCompare($1.url.lastPathComponent) == .orderedAscending
             }
-            .prefix(12)
+            .prefix(limit)
 
         return FileSearchResult(hits: Array(top), timedOut: result.timedOut)
     }
