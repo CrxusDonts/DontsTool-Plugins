@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "com.donts.quick-ai",
   "name": "AI 快问",
-  "version": "1.3.0",
-  "description": "通过 ai 关键词或预设场景调用宿主大模型，在原生流式窗口中即时问答、解释代码与排查报错",
+  "version": "1.3.1",
+  "description": "输入 ai 随时向大模型提问、解释代码、排查报错或润色文字",
   "category": "ai",
   "minHostVersion": "0.4.0",
   "keywords": ["ai", "ask", "问"],
@@ -15,14 +15,14 @@
   "homeEntry": {
     "canonicalKey": "plugin.com.donts.quick-ai.home",
     "title": "AI 快问",
-    "subtitle": "原生流式 AI 问答、代码解释与报错排查",
+    "subtitle": "随时向 AI 提问、解释代码与排查报错",
     "symbol": "sparkles",
     "tint": "sky",
     "score": 940
   },
   "emptyQueryHint": {
     "title": "输入问题直接向 AI 提问",
-    "subtitle": "支持 code / fix / polish / cmd / sum / img 预设，回车即可流式回答",
+    "subtitle": "支持 code / fix / polish / sum 等场景，回车即可回答",
     "example": "ai code Swift Actor 重入原理"
   },
   "runtime": {

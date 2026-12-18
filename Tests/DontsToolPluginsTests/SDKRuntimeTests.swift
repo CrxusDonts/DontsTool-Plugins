@@ -266,7 +266,7 @@ final class SDKRuntimeTests: XCTestCase {
             let manifest = try JSONDecoder().decode(PluginManifestDTO.self, from: data)
             XCTAssertEqual(manifest.schemaVersion, 1)
             XCTAssertEqual(manifest.id, dir.lastPathComponent)
-            XCTAssertEqual(manifest.version, "1.3.0")
+            XCTAssertEqual(manifest.version, "1.3.1")
             manifestsByID[manifest.id] = manifest
             XCTAssertNil(manifest.legacyProviderID, "User plugin \(manifest.id) must not declare legacyProviderID")
             XCTAssertFalse(manifest.runtime.command.isEmpty)
@@ -409,6 +409,6 @@ final class SDKRuntimeTests: XCTestCase {
         let search3 = try JSONDecoder().decode(PluginRPCResponse<PluginSearchResultDTO>.self, from: Data(lines[2].utf8))
         let item3 = try XCTUnwrap(search3.result?.items.first)
         XCTAssertEqual(item3.group, "tool")
-        XCTAssertTrue(item3.subtitle?.contains("已回调刷新 1 次") == true)
+        XCTAssertTrue(item3.subtitle?.contains("已刷新 1 次") == true)
     }
 }

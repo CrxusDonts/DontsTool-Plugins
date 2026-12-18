@@ -17,7 +17,7 @@ def format_greeting(query: str, prefs: dict) -> str:
     style = (prefs.get("style") or "friendly").strip().lower()
     uppercase = (prefs.get("uppercase") or "false").strip().lower() in ("true", "1", "yes")
 
-    target = query if query else "DontsTool Sidecar"
+    target = query if query else "DontsTool"
     if style == "formal":
         text = f"{prefix}, {target}."
     elif style == "minimal":
@@ -36,8 +36,10 @@ def handle_search(req_id: int, params: dict) -> None:
 
     greeting = format_greeting(query, prefs)
     style = (prefs.get("style") or "friendly").strip().lower() or "friendly"
-    count_suffix = f" · 已回调刷新 {echo_count} 次" if echo_count > 0 else ""
-    subtitle = f"Python Sidecar · 宿主 {host_version} · 风格 {style}{count_suffix}"
+    style_labels = {"friendly": "友好", "formal": "正式", "minimal": "极简"}
+    style_label = style_labels.get(style, style)
+    count_suffix = f" · 已刷新 {echo_count} 次" if echo_count > 0 else ""
+    subtitle = f"示例插件 · 风格：{style_label}{count_suffix}"
 
     items = [
         {
@@ -63,7 +65,7 @@ def handle_search(req_id: int, params: dict) -> None:
                 },
                 {
                     "id": "hello.echo",
-                    "title": "回调并原地刷新",
+                    "title": "原地刷新",
                     "symbol": "arrow.clockwise.circle",
                     "presentation": "keepPanelOpen",
                     "callback": True,
@@ -89,7 +91,7 @@ def handle_execute(req_id: int, params: dict) -> None:
                 "id": req_id,
                 "result": {
                     "effect": {"kind": "none"},
-                    "toast": f"Sidecar 回调刷新成功（第 {echo_count} 次）：{text}",
+                    "toast": f"已刷新（第 {echo_count} 次）：{text}",
                     "refresh": True,
                     "recordUsageKey": "hello-sidecar:entry",
                 },

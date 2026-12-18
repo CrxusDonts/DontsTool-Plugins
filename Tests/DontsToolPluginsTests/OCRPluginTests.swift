@@ -28,8 +28,8 @@ struct OCRPluginTests {
         #expect(result.items[1].actions.first?.effect?.options?["immediateCopyOnly"] == "true")
 
         // Fog Stack neutral badges for secondary presets and no badge on workspace
-        #expect(result.items[2].badge == PluginBadgeDTO(text: "md", tint: "gray"))
-        #expect(result.items[3].badge == PluginBadgeDTO(text: "tr", tint: "gray"))
+        #expect(result.items[2].badge == PluginBadgeDTO(text: "Markdown", tint: "gray"))
+        #expect(result.items[3].badge == PluginBadgeDTO(text: "翻译", tint: "gray"))
         #expect(result.items[4].badge == PluginBadgeDTO(text: "框选", tint: "gray"))
         #expect(result.items[5].badge == nil)
     }

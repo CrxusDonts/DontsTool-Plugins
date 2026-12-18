@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.donts.kill-process",
   "name": "结束进程",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "kill / kp 按名称、PID 或 :端口 列出并结束运行中的进程",
   "category": "system",
   "minHostVersion": "0.2.14",

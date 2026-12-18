@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.donts.terminal-finder",
   "name": "终端与访达",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "在访达与 Ghostty / Warp / iTerm2 / 终端等终端应用之间双向跳转当前目录",
   "category": "developer",
   "minHostVersion": "0.2.14",
@@ -30,7 +30,7 @@
   },
   "emptyQueryHint": {
     "title": "访达与终端双向跳转当前目录",
-    "subtitle": "回车按前台上下文立即跳转，⌘↵ 复制路径，或直接输入目录如 ~/Desktop",
+    "subtitle": "回车按当前窗口立即跳转，⌘↵ 复制路径，或直接输入目录如 ~/Desktop",
     "example": "tf ~/Desktop"
   },
   "runtime": {

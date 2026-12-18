@@ -31,7 +31,7 @@ final class QuickAIPluginTests: XCTestCase {
         let first = try XCTUnwrap(result.items.first)
         XCTAssertEqual(first.title, "新建 AI 对话")
         XCTAssertEqual(first.group, "tool")
-        XCTAssertEqual(first.subtitle, "使用 Gemini · gemini-2.5-flash 流式回答")
+        XCTAssertEqual(first.subtitle, "使用 gemini-2.5-flash 回答")
         XCTAssertEqual(first.badge, PluginBadgeDTO(text: "gemini-2.5-flash", tint: "sky"))
         let newChatAction = try XCTUnwrap(first.actions.first)
         XCTAssertEqual(newChatAction.presentation, "openWindow")
@@ -97,7 +97,7 @@ final class QuickAIPluginTests: XCTestCase {
                 "aiModel": "gpt-4.1-mini"
             ]
         ))
-        XCTAssertEqual(openAIResponses.items.first?.subtitle, "使用 OpenAI Responses · gpt-4.1-mini 流式回答")
+        XCTAssertEqual(openAIResponses.items.first?.subtitle, "使用 gpt-4.1-mini 回答")
 
         let openAIChat = await engine.search(PluginSearchParams(
             keyword: "ai",
@@ -108,7 +108,7 @@ final class QuickAIPluginTests: XCTestCase {
                 "aiModel": "deepseek-chat"
             ]
         ))
-        XCTAssertEqual(openAIChat.items.first?.subtitle, "使用 OpenAI Chat · deepseek-chat 流式回答")
+        XCTAssertEqual(openAIChat.items.first?.subtitle, "使用 deepseek-chat 回答")
     }
 
     func testPresetPrefixRoutingWithBodyAndFallback() async throws {
@@ -286,7 +286,7 @@ final class QuickAIPluginTests: XCTestCase {
         let items = try XCTUnwrap(rpc.result?.items)
         XCTAssertEqual(items.count, 2)
         XCTAssertEqual(items[0].title, "排查报错：EXC_BAD_ACCESS")
-        XCTAssertEqual(items[0].subtitle, "使用 Gemini · gemini-2.5-flash 流式回答")
+        XCTAssertEqual(items[0].subtitle, "使用 gemini-2.5-flash 回答")
         XCTAssertEqual(items[0].actions[0].effect?.kind, "openAI")
         XCTAssertEqual(items[0].actions[0].effect?.value, "EXC_BAD_ACCESS")
         XCTAssertEqual(items[0].actions[0].effect?.options?["title"], "排查报错")

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.donts.file-search",
   "name": "文件搜索",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "输入 file 关键词，在用户主目录或自定义目录内通过 Spotlight 快速检索本地文件",
   "category": "system",
   "minHostVersion": "0.2.14",

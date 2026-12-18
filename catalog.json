@@ -129,7 +129,7 @@
     {
       "id": "com.donts.quick-ai",
       "name": "AI 快问",
-      "summary": "通过 ai 关键词或预设场景调用宿主大模型，在原生流式窗口中即时问答、解释代码与排查报错",
+      "summary": "输入 ai 随时向大模型提问、解释代码、排查报错或润色文字",
       "version": "1.3.0",
       "downloadURL": "https://github.com/CrxusDonts/DontsTool-Plugins/releases/download/v1.3.0/com.donts.quick-ai-1.3.0-macos.dontsplugin.zip",
       "sha256": "89f45f9093604f8fa9bcd86f4a20bf2823579f2c4989a0e1218f82c838b13695",
@@ -171,8 +171,8 @@
     },
     {
       "id": "com.example.hello-sidecar",
-      "name": "Hello Sidecar 示例",
-      "summary": "纯 Python 脚本 Sidecar 示例插件，演示多语言 NDJSON JSON-RPC 2.0 协议、偏好设置与原地刷新",
+      "name": "Hello 示例插件",
+      "summary": "Python 示例插件，演示自定义问候语、偏好设置与原地刷新",
       "version": "1.3.0",
       "downloadURL": "https://github.com/CrxusDonts/DontsTool-Plugins/releases/download/v1.3.0/com.example.hello-sidecar-1.3.0-macos.dontsplugin.zip",
       "sha256": "b9ff1ef3353a62cb4f83edd9bbd85d415de9e7be112a0dcafe56ca89ee0f7686",

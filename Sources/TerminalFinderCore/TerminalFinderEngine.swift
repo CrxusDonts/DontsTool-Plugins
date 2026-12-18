@@ -321,7 +321,7 @@ public struct TerminalFinderEngine: PluginEngine {
 
         return PluginSearchItemDTO(
             title: "在访达中打开\(label)当前目录",
-            subtitle: "\(label) → 访达（自动识别活跃 Shell 工作目录）",
+            subtitle: "\(label) → 访达（自动定位当前所在目录）",
             score: score,
             canonicalKey: "terminal-finder:terminal-to-finder",
             group: isContextualPrimary ? PluginResultGroup.instant : PluginResultGroup.tool,
@@ -366,7 +366,7 @@ public struct TerminalFinderEngine: PluginEngine {
 
         return PluginSearchItemDTO(
             title: "复制\(label)当前路径",
-            subtitle: "读取\(label)活跃 Shell 工作目录并复制到剪贴板",
+            subtitle: "读取\(label)当前目录路径并复制到剪贴板",
             score: score,
             canonicalKey: "terminal-finder:copy-terminal-path",
             group: PluginResultGroup.tool,

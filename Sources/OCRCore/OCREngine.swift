@@ -180,7 +180,7 @@ public struct OCRPluginEngine: PluginEngine {
             canonicalKey: "ocr:clipboard.markdown",
             group: PluginResultGroup.tool,
             icon: PluginIconDTO(kind: "symbol", value: "doc.richtext", tint: PluginTint.gray),
-            badge: PluginBadgeDTO(text: "md", tint: PluginTint.gray),
+            badge: PluginBadgeDTO(text: "Markdown", tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
                     id: "ocr.clipboard.markdown",
@@ -208,7 +208,7 @@ public struct OCRPluginEngine: PluginEngine {
             canonicalKey: "ocr:clipboard.translate",
             group: PluginResultGroup.tool,
             icon: PluginIconDTO(kind: "symbol", value: "character.bubble", tint: PluginTint.gray),
-            badge: PluginBadgeDTO(text: "tr", tint: PluginTint.gray),
+            badge: PluginBadgeDTO(text: "翻译", tint: PluginTint.gray),
             actions: [
                 PluginActionDTO(
                     id: "ocr.clipboard.translate",
@@ -428,7 +428,7 @@ private struct OCRHostStatus: Sendable {
         if let modelName {
             return "使用 \(modelName) 识别截图，完成后自动复制"
         }
-        return "使用宿主视觉模型识别截图，完成后自动复制"
+        return "使用已配置的视觉模型识别截图，完成后自动复制"
     }
 
     var aiBadge: PluginBadgeDTO? {

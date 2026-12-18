@@ -505,16 +505,13 @@ private struct HostAIStatus: Sendable {
         guard isConfigured else {
             return "尚未配置大模型，回车打开窗口前往「设置 → AI 与翻译」"
         }
-        switch (formatDisplayName, modelName) {
-        case (let format?, let model?):
-            return "使用 \(format) · \(model) 流式回答"
-        case (nil, let model?):
-            return "使用 \(model) 流式回答"
-        case (let format?, nil):
-            return "使用 \(format) 流式回答"
-        case (nil, nil):
-            return "使用宿主大模型配置流式回答"
+        if let modelName {
+            return "使用 \(modelName) 回答"
         }
+        if let formatDisplayName {
+            return "使用 \(formatDisplayName) 回答"
+        }
+        return "使用已配置的 AI 模型回答"
     }
 
     var primaryBadge: PluginBadgeDTO? {

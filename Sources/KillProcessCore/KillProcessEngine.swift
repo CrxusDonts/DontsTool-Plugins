@@ -274,7 +274,7 @@ public actor KillProcessEngine: PluginEngine {
             ),
             PluginActionDTO(
                 id: "process.forceKill",
-                title: "强制结束 (SIGKILL)",
+                title: "强制结束",
                 symbol: "bolt.slash.circle",
                 presentation: "keepPanelOpen",
                 callback: true,
@@ -295,7 +295,7 @@ public actor KillProcessEngine: PluginEngine {
             ))
             actions.append(PluginActionDTO(
                 id: "process.forceKillAll",
-                title: "强制结束全部「\(process.name)」(SIGKILL)",
+                title: "强制结束全部「\(process.name)」",
                 symbol: "bolt.slash.fill",
                 presentation: "keepPanelOpen",
                 callback: true,

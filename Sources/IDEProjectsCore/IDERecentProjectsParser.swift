@@ -27,6 +27,53 @@ public enum IDERecentProjectsParser {
         }
     }
 
+    public static func parseOpenIDEARecentJSON(_ data: Data, homeDirectory: URL) throws -> [IDERecentProject] {
+        guard data.count <= maximumDocumentSize else { throw ParseError.invalidDocument }
+        let entries: [OpenIDEARecentEntry]
+        do {
+            entries = try JSONDecoder().decode([OpenIDEARecentEntry].self, from: data)
+        } catch {
+            throw ParseError.invalidDocument
+        }
+
+        var byPath: [String: IDERecentProject] = [:]
+        for entry in entries {
+            if entry.missing == true { continue }
+            let rawPath = entry.path.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !rawPath.isEmpty,
+                  !rawPath.contains("://"),
+                  let url = localURL(rawPath, homeDirectory: homeDirectory) else {
+                continue
+            }
+            let timestamp: Int64 = {
+                guard let ms = entry.openedAtMs, ms.isFinite, ms > 0 else { return 0 }
+                return Int64(ms.rounded())
+            }()
+            let trimmedName = entry.name?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedName = (trimmedName?.isEmpty == false) ? trimmedName! : url.lastPathComponent
+            let trimmedBranch = entry.branch?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let branch = (trimmedBranch?.isEmpty == false) ? trimmedBranch : nil
+
+            let project = IDERecentProject(
+                url: url,
+                name: resolvedName,
+                lastOpenedTimestamp: timestamp,
+                sourceKind: .openIDEA,
+                gitBranch: branch
+            )
+            if byPath[url.path].map({ $0.lastOpenedTimestamp < timestamp }) ?? true {
+                byPath[url.path] = project
+            }
+        }
+
+        return byPath.values.sorted {
+            if $0.lastOpenedTimestamp != $1.lastOpenedTimestamp {
+                return $0.lastOpenedTimestamp > $1.lastOpenedTimestamp
+            }
+            return $0.url.path < $1.url.path
+        }
+    }
+
     public static func localURL(_ path: String, homeDirectory: URL) -> URL? {
         RecentProjectsDelegate.localURL(path, homeDirectory: homeDirectory)
     }
@@ -34,6 +81,14 @@ public enum IDERecentProjectsParser {
     public enum ParseError: Error, Equatable {
         case invalidDocument
     }
+}
+
+private struct OpenIDEARecentEntry: Decodable {
+    let path: String
+    let name: String?
+    let openedAtMs: Double?
+    let branch: String?
+    let missing: Bool?
 }
 
 private final class RecentProjectsDelegate: NSObject, XMLParserDelegate {
